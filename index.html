@@ -3658,13 +3658,7 @@
           </div>
 
           <div class="qa-card">
-            <div class="qa-cat-header-row">
-              <span class="qa-section-label">分類（可左右滑動）</span>
-              <div class="qa-cat-pager-tabs">
-                <button type="button" class="qa-cat-page-tab active" id="edit-cat-tab-0" onclick="switchCatPager('edit', 0)">一般</button>
-                <button type="button" class="qa-cat-page-tab" id="edit-cat-tab-1" onclick="switchCatPager('edit', 1)">花錢</button>
-              </div>
-            </div>
+            <div class="qa-section-label">分類</div>
             <div class="qa-cat-pager" id="edit-cat-pager" onscroll="onCatPagerScroll('edit')">
               <div class="qa-cat-page">
                 <div class="qa-cat-grid" id="edit-cat-grid"></div>
@@ -3782,13 +3776,7 @@
         </div>
 
         <div class="qa-card">
-          <div class="qa-cat-header-row">
-            <span class="qa-section-label">分類（可左右滑動）</span>
-            <div class="qa-cat-pager-tabs">
-              <button type="button" class="qa-cat-page-tab active" id="qa-cat-tab-0" onclick="switchCatPager('qa', 0)">一般</button>
-              <button type="button" class="qa-cat-page-tab" id="qa-cat-tab-1" onclick="switchCatPager('qa', 1)">花錢</button>
-            </div>
-          </div>
+          <div class="qa-section-label">分類</div>
           <div class="qa-cat-pager" id="qa-cat-pager" onscroll="onCatPagerScroll('qa')">
             <div class="qa-cat-page">
               <div class="qa-cat-grid" id="qa-cat-grid"></div>
@@ -3973,7 +3961,7 @@
       <div style="margin-top:14px; padding:10px 14px; background:var(--card-soft); border:1px solid var(--card-border); border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <span style="font-size:0.75rem; color:var(--text-muted);">系統版本：</span>
-          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.3.0</span>
+          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.3.1</span>
         </div>
         <button type="button" onclick="forceUpdatePwa();" style="border:none; background:transparent; color:var(--ding); font-size:0.75rem; font-weight:700; cursor:pointer; text-decoration:underline;">
           🔄 強制檢查更新
@@ -4369,7 +4357,7 @@
       }
 
       // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-      const PWA_VERSION = "1.3.0";
+      const PWA_VERSION = "1.3.1";
       const verLabelEl = document.getElementById("settings-pwa-version-label");
       if (verLabelEl) verLabelEl.textContent = PWA_VERSION;
       const oldVer = localStorage.getItem("money_pwa_version");
@@ -6228,18 +6216,14 @@
       return chosen;
     }
 
-    function switchCatPager(prefix, pageIndex) {
+    function switchCatPager(prefix, pageIndex, instant) {
       const pager = document.getElementById(prefix + "-cat-pager");
-      const tab0 = document.getElementById(prefix + "-cat-tab-0");
-      const tab1 = document.getElementById(prefix + "-cat-tab-1");
-      if (tab0) tab0.classList.toggle("active", pageIndex === 0);
-      if (tab1) tab1.classList.toggle("active", pageIndex === 1);
       if (pager) {
         const targetLeft = pageIndex === 1 ? pager.clientWidth : 0;
-        if (typeof pager.scrollTo === "function") {
-          pager.scrollTo({ left: targetLeft, behavior: "smooth" });
-        } else {
+        if (instant || typeof pager.scrollTo !== "function") {
           pager.scrollLeft = targetLeft;
+        } else {
+          pager.scrollTo({ left: targetLeft, behavior: "smooth" });
         }
       }
       if (pageIndex === 1) {
@@ -6247,14 +6231,22 @@
       }
     }
 
+    function resetCatPagerToFirstPage(prefix) {
+      const pager = document.getElementById(prefix + "-cat-pager");
+      if (!pager) return;
+      pager.scrollLeft = 0;
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(function() {
+          const p = document.getElementById(prefix + "-cat-pager");
+          if (p) p.scrollLeft = 0;
+        });
+      }
+    }
+
     function onCatPagerScroll(prefix) {
       const pager = document.getElementById(prefix + "-cat-pager");
       if (!pager || !pager.clientWidth) return;
       const pageIndex = (pager.scrollLeft >= pager.clientWidth * 0.45) ? 1 : 0;
-      const tab0 = document.getElementById(prefix + "-cat-tab-0");
-      const tab1 = document.getElementById(prefix + "-cat-tab-1");
-      if (tab0) tab0.classList.toggle("active", pageIndex === 0);
-      if (tab1) tab1.classList.toggle("active", pageIndex === 1);
       if (pageIndex === 1) {
         syncWebHuaqianNotesIfNeeded(false);
       }
@@ -6763,19 +6755,21 @@
       qaRenderQuickTags();
       qaRenderSplitUI();
       qaUpdateSubmitButton();
-      switchCatPager("qa", 0);
 
       document.getElementById("quick-add-modal").classList.add("open");
+      resetCatPagerToFirstPage("qa");
       focusInputSync(document.getElementById("qa-amount-input"));
       document.body.classList.add("modal-open");
     }
 
     function closeQuickAddModal() {
+      resetCatPagerToFirstPage("qa");
       document.getElementById("quick-add-modal").classList.remove("open");
       document.body.classList.remove("modal-open");
     }
 
     function qaResetForAnother() {
+      qaState.huaqianItem = "";
       document.getElementById("qa-amount-input").value = "";
       const payerInput = document.getElementById("qa-payer-amount-input");
       if (payerInput) payerInput.value = (qaState.splitShareMode === "zero") ? "0" : "";
@@ -6783,12 +6777,14 @@
       document.getElementById("qa-note-clear").style.display = "none";
       qaSetDefaultTimeInput(qaState.targetDateStr);
       qaHideError();
+      qaRenderCategories();
       qaRenderSplitUI();
       qaUpdateSubmitButton();
       qaRenderQuickTags();
 
       document.getElementById("qa-success-view").style.display = "none";
       document.getElementById("qa-form-view").style.display = "block";
+      resetCatPagerToFirstPage("qa");
       focusInputSync(document.getElementById("qa-amount-input"));
     }
 
@@ -7326,7 +7322,6 @@
       syncWebHuaqianNotesIfNeeded(false);
       editRenderCategories();
       editRenderQuickTags();
-      switchCatPager("edit", 0);
 
       // 轉換 Recorded At 為 datetime-local 格式 (yyyy-MM-ddTHH:mm)
       const rawTime = String(rec["Recorded At"] || rec.recordedAt || "");
@@ -7335,10 +7330,12 @@
 
       document.getElementById("form-del-btn").style.display = "inline-flex";
       document.getElementById("edit-modal").classList.add("open");
+      resetCatPagerToFirstPage("edit");
       document.body.classList.add("modal-open");
     }
 
     function closeEditModal() {
+      resetCatPagerToFirstPage("edit");
       document.getElementById("edit-modal").classList.remove("open");
       document.body.classList.remove("modal-open");
       const editFormView = document.getElementById("edit-form-view");

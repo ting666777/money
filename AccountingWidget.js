@@ -17,7 +17,7 @@
  */
 
 // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-const WIDGET_VERSION = "1.4.0";
+const WIDGET_VERSION = "1.4.1";
 
 // 🔗 您的 Google Apps Script 記帳 Web App 部署網址（/exec 結尾）
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw-lI8xekExLAo2D9xtJXReDGejy4qrR-7GcCsWeTUvmMwJwzmObXIoOHvK057e5Rwz/exec";
@@ -3192,14 +3192,8 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache, initi
       </div>
 
       <div class="glass-card">
-        <div class="cat-header-row">
-          <span class="section-label">分類（可左右滑動）</span>
-          <div class="cat-pager-tabs">
-            <button type="button" class="cat-page-tab active" id="cat-tab-0" onclick="switchWidgetCatPager(0)">一般</button>
-            <button type="button" class="cat-page-tab" id="cat-tab-1" onclick="switchWidgetCatPager(1)">花錢</button>
-          </div>
-        </div>
-        <div class="cat-pager" id="cat-pager" onscroll="onWidgetCatPagerScroll()">
+        <div class="section-label">分類</div>
+        <div class="cat-pager" id="cat-pager">
           <div class="cat-page">
             <div class="cat-grid" id="cat-grid"></div>
           </div>
@@ -3964,6 +3958,7 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache, initi
   }
 
   function resetForAnother() {
+    state.huaqianItem = "";
     document.getElementById("amount-input").value = "";
     var payerInp = document.getElementById("payer-amount-input");
     if (payerInp) payerInp.value = (state.splitShareMode === "zero") ? "0" : "";
@@ -3973,12 +3968,23 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache, initi
 
     var btn = document.getElementById("submit-btn");
     btn.innerHTML = '<span id="submit-text">請輸入金額</span>';
+    renderCategories();
     renderSplitUI();
     updateSubmitButton();
     renderQuickTags();
 
     document.getElementById("success-view").style.display = "none";
     document.getElementById("form-view").style.display = "block";
+    var pager = document.getElementById("cat-pager");
+    if (pager) {
+      pager.scrollLeft = 0;
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(function() {
+          var p = document.getElementById("cat-pager");
+          if (p) p.scrollLeft = 0;
+        });
+      }
+    }
     focusInputSync(document.getElementById("amount-input"));
   }
 
