@@ -17,7 +17,7 @@
  */
 
 // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-const WIDGET_VERSION = "1.3.2";
+const WIDGET_VERSION = "1.4.0";
 
 // 🔗 您的 Google Apps Script 記帳 Web App 部署網址（/exec 結尾）
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw-lI8xekExLAo2D9xtJXReDGejy4qrR-7GcCsWeTUvmMwJwzmObXIoOHvK057e5Rwz/exec";
@@ -1966,6 +1966,7 @@ async function openQuickAddWebView(initialUser) {
     "定成": loadLocalCategoryNotes("定成"),
     "妤珊": loadLocalCategoryNotes("妤珊")
   };
+  const cachedHuaqianNotes = loadLocalHuaqianNotes();
   const hasNotesCache = Object.keys(cachedNotesByUser[targetUser] || {}).length > 0;
   const wv = new WebView();
 
@@ -2011,9 +2012,42 @@ async function openQuickAddWebView(initialUser) {
     return true;
   };
 
-  await wv.loadHTML(buildQuickAddHtml(targetUser, cachedNotesByUser, hasNotesCache));
+  await wv.loadHTML(buildQuickAddHtml(targetUser, cachedNotesByUser, hasNotesCache, cachedHuaqianNotes));
   syncCategoryNotesFromCloud(targetUser, wv, hasNotesCache);
   await wv.present(false);
+}
+
+function loadLocalHuaqianNotes() {
+  try {
+    const fm = FileManager.local();
+    const path = fm.joinPath(fm.documentsDirectory(), "accounting_huaqian_notes_v1.json");
+    if (fm.fileExists(path)) {
+      const parsed = JSON.parse(fm.readString(path));
+      if (parsed && typeof parsed === "object") return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+function saveLocalHuaqianNotes(notesMap) {
+  try {
+    const fm = FileManager.local();
+    const path = fm.joinPath(fm.documentsDirectory(), "accounting_huaqian_notes_v1.json");
+    fm.writeString(path, JSON.stringify(notesMap || {}));
+  } catch (e) {}
+}
+
+function updateLocalHuaqianNotesAfterAdd(huaqianItem, rawNote) {
+  const item = String(huaqianItem || "").trim();
+  const note = String(rawNote || "").trim();
+  const currentMap = loadLocalHuaqianNotes();
+  if (!item || !note || note === item) return currentMap;
+  const list = Array.isArray(currentMap[item]) ? currentMap[item].slice() : [];
+  const filtered = list.filter(x => String(x || "").toLowerCase() !== note.toLowerCase());
+  filtered.unshift(note);
+  currentMap[item] = filtered.slice(0, 10);
+  saveLocalHuaqianNotes(currentMap);
+  return currentMap;
 }
 
 /**
@@ -2100,6 +2134,12 @@ async function syncCategoryNotesFromCloud(user, wv, hasNotesCache) {
       const fastRes = await fastReq.loadJSON();
       if (fastRes && fastRes.success && fastRes.categoryNotes && typeof fastRes.categoryNotes === "object") {
         saveLocalCategoryNotes(user, fastRes.categoryNotes);
+        if (fastRes.huaqianNotes && typeof fastRes.huaqianNotes === "object") {
+          saveLocalHuaqianNotes(fastRes.huaqianNotes);
+          try {
+            await wv.evaluateJavaScript(`updateHuaqianNotesMap(${JSON.stringify(fastRes.huaqianNotes)})`);
+          } catch (eh) {}
+        }
         try {
           await wv.evaluateJavaScript(`updateCategoryNotesMap(${JSON.stringify(fastRes.categoryNotes)}, ${JSON.stringify(user)})`);
         } catch (e) {}
@@ -2158,7 +2198,8 @@ async function processQuickAddSubmission(wv, payload) {
         isHalf: !!payload.isHalf,
         category: splitCat,
         note: splitNote,
-        recordedAt: payload["Recorded At"] || ""
+        recordedAt: payload["Recorded At"] || "",
+        huaqianItem: payload.huaqianItem || ""
       });
 
       const res = await req.loadJSON();
@@ -2169,6 +2210,10 @@ async function processQuickAddSubmission(wv, payload) {
         const finalNote = res.note || splitNote;
         const finalTime = res.recordedAt || payload["Recorded At"] || "";
         const updatedByUser = {};
+        let updatedHqNotes = null;
+        if (payload.huaqianItem) {
+          updatedHqNotes = updateLocalHuaqianNotesAfterAdd(payload.huaqianItem, finalNote);
+        }
 
         if (payerShare > 0) {
           updateLocalWidgetCacheAfterAdd(payer, res.payerRecord || {
@@ -2196,7 +2241,7 @@ async function processQuickAddSubmission(wv, payload) {
         if (payer !== CURRENT_USER) updateLocalManualState(payer, 1);
         await syncDailyReminderNotification(CURRENT_USER, { hasTodayManual: true }, false);
         try {
-          await wv.evaluateJavaScript(`onQuickAddSuccess(${JSON.stringify(res)}, ${JSON.stringify(updatedByUser)})`);
+          await wv.evaluateJavaScript(`onQuickAddSuccess(${JSON.stringify(res)}, ${JSON.stringify(updatedByUser)}, ${JSON.stringify(updatedHqNotes)})`);
         } catch (e) {}
       } else {
         const errMsg = (res && res.message) ? res.message : "雲端寫入失敗，請稍後再試";
@@ -2215,7 +2260,8 @@ async function processQuickAddSubmission(wv, payload) {
       Category: payload.Category || "食物",
       Account: payload.Account || "現金",
       "Recorded At": payload["Recorded At"] || "",
-      note: payload.note || payload.Category || "消費"
+      note: payload.note || payload.Category || "消費",
+      huaqianItem: payload.huaqianItem || ""
     });
 
     const res = await req.loadJSON();
@@ -2227,12 +2273,16 @@ async function processQuickAddSubmission(wv, payload) {
         savedRec.Category || payload.Category,
         savedRec.note || payload.note
       );
+      let updatedHqNotes = null;
+      if (payload.huaqianItem) {
+        updatedHqNotes = updateLocalHuaqianNotesAfterAdd(payload.huaqianItem, savedRec.note || payload.note);
+      }
       updateLocalManualState(targetUser, 1);
       await syncDailyReminderNotification(targetUser, { hasTodayManual: true }, false);
       const updatedByUser = {};
       updatedByUser[targetUser] = updatedNotes;
       try {
-        await wv.evaluateJavaScript(`onQuickAddSuccess(${JSON.stringify(res)}, ${JSON.stringify(updatedByUser)})`);
+        await wv.evaluateJavaScript(`onQuickAddSuccess(${JSON.stringify(res)}, ${JSON.stringify(updatedByUser)}, ${JSON.stringify(updatedHqNotes)})`);
       } catch (e) {}
     } else {
       const errMsg = (res && res.message) ? res.message : "雲端寫入失敗，請稍後再試";
@@ -2322,7 +2372,8 @@ async function processQuickAddDelete(wv, payload) {
         note: resData.note || "",
         recordedAt: resData.recordedAt || "",
         payerRecord: resData.payerRecord || null,
-        debtorRecord: resData.debtorRecord || null
+        debtorRecord: resData.debtorRecord || null,
+        huaqianSync: resData.huaqianSync || null
       });
       const res = await req.loadJSON();
       if (res && res.success) {
@@ -2347,7 +2398,8 @@ async function processQuickAddDelete(wv, payload) {
         recordedAt: rec["Recorded At"] || "",
         amount: rec.Amount,
         note: rec.note || "",
-        category: rec.Category || ""
+        category: rec.Category || "",
+        huaqianSync: rec.huaqianSync || null
       }
     });
     const res = await req.loadJSON();
@@ -2421,7 +2473,7 @@ function hexToRgba(hex, alpha) {
 /**
  * 🎨 建構高質感暗色毛玻璃「快速記帳」HTML 介面
  */
-function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
+function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache, initialHuaqianNotes) {
   const safeUser = (initialUser === "妤珊") ? "妤珊" : "定成";
   const isLight = Boolean(THEME.isLight);
   const bg1 = (THEME.bgHex && THEME.bgHex[0]) || (isLight ? "#ffffff" : "#070b14");
@@ -2750,11 +2802,113 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     border-color: rgba(251, 113, 133, 0.25);
     padding: 5px 10px;
   }
+  .cat-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cat-pager-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--tile-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .cat-page-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .cat-page-tab.active {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .cat-pager {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-top: 6px;
+    gap: 10px;
+  }
+  .cat-pager::-webkit-scrollbar { display: none; }
+  .cat-page {
+    flex: 0 0 100%;
+    min-width: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
   .cat-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 6px;
+  }
+  .huaqian-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .huaqian-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--tile-bg);
+    border: 1.5px solid var(--card-border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .huaqian-tile:active { transform: scale(0.96); }
+  .huaqian-title-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .huaqian-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .huaqian-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text-1);
+  }
+  .huaqian-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-2);
+    padding-left: 15px;
+  }
+  .huaqian-hint {
     margin-top: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    display: none;
+  }
+  .sum-huaqian-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 800;
   }
   .cat-tile {
     display: flex;
@@ -3038,12 +3192,26 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
       </div>
 
       <div class="glass-card">
-        <div class="section-label">分類</div>
-        <div class="cat-grid" id="cat-grid"></div>
+        <div class="cat-header-row">
+          <span class="section-label">分類（可左右滑動）</span>
+          <div class="cat-pager-tabs">
+            <button type="button" class="cat-page-tab active" id="cat-tab-0" onclick="switchWidgetCatPager(0)">一般</button>
+            <button type="button" class="cat-page-tab" id="cat-tab-1" onclick="switchWidgetCatPager(1)">花錢</button>
+          </div>
+        </div>
+        <div class="cat-pager" id="cat-pager" onscroll="onWidgetCatPagerScroll()">
+          <div class="cat-page">
+            <div class="cat-grid" id="cat-grid"></div>
+          </div>
+          <div class="cat-page">
+            <div class="huaqian-grid" id="huaqian-grid"></div>
+          </div>
+        </div>
+        <div class="huaqian-hint" id="huaqian-hint"></div>
       </div>
 
       <div class="glass-card">
-        <div class="section-label">備註</div>
+        <div class="section-label" id="note-label">備註</div>
         <div class="note-input-box">
           <input id="note-input" class="note-input" type="text" placeholder="輸入品項或店家">
           <button type="button" class="note-clear" id="note-clear" onclick="clearNote()">✕</button>
@@ -3069,6 +3237,10 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
         <div class="sum-row">
           <span class="sum-key">項目 / 分類</span>
           <span class="sum-val" id="sum-item">-</span>
+        </div>
+        <div class="sum-row" id="sum-huaqian-row" style="display:none;">
+          <span class="sum-key">同步花錢</span>
+          <span class="sum-huaqian-badge" id="sum-huaqian">-</span>
         </div>
         <div class="sum-row">
           <span class="sum-key">付款帳戶</span>
@@ -3110,7 +3282,19 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     "收入": ["利息", "發票中獎", "薪水"]
   };
 
+  var HUAQIAN_ITEMS = [
+    { name: "公仔", category: "娛樂", color: "#f97316", sub: "記帳歸類：娛樂" },
+    { name: "Fortnite", category: "娛樂", color: "#3b82f6", sub: "記帳歸類：娛樂" },
+    { name: "改車", category: "交通", color: "#06b6d4", sub: "記帳歸類：交通" },
+    { name: "遊戲", category: "娛樂", color: "#a855f7", sub: "記帳歸類：娛樂" }
+  ];
+  var HUAQIAN_META = {};
+  for (var hi = 0; hi < HUAQIAN_ITEMS.length; hi++) {
+    HUAQIAN_META[HUAQIAN_ITEMS[hi].name] = HUAQIAN_ITEMS[hi];
+  }
+
   var categoryNotesByUser = ${JSON.stringify(initialNotesByUser || {})};
+  var huaqianNotesMap = ${JSON.stringify(initialHuaqianNotes || {})};
   var syncDone = ${hasNotesCache ? "true" : "false"};
 
   var ACCOUNTS = [
@@ -3120,6 +3304,7 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
   var state = {
     user: "${safeUser}",
     category: "食物",
+    huaqianItem: "",
     account: "現金",
     mode: "normal",
     splitPayer: "${safeUser}",
@@ -3142,12 +3327,40 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     return d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
 
+  function switchWidgetCatPager(pageIndex) {
+    var pager = document.getElementById("cat-pager");
+    var t0 = document.getElementById("cat-tab-0");
+    var t1 = document.getElementById("cat-tab-1");
+    if (t0) t0.className = "cat-page-tab" + (pageIndex === 0 ? " active" : "");
+    if (t1) t1.className = "cat-page-tab" + (pageIndex === 1 ? " active" : "");
+    if (pager) {
+      var targetLeft = pageIndex === 1 ? pager.clientWidth : 0;
+      if (typeof pager.scrollTo === "function") {
+        pager.scrollTo({ left: targetLeft, behavior: "smooth" });
+      } else {
+        pager.scrollLeft = targetLeft;
+      }
+    }
+  }
+
+  function onWidgetCatPagerScroll() {
+    var pager = document.getElementById("cat-pager");
+    if (!pager || !pager.clientWidth) return;
+    var pageIndex = (pager.scrollLeft >= pager.clientWidth * 0.45) ? 1 : 0;
+    var t0 = document.getElementById("cat-tab-0");
+    var t1 = document.getElementById("cat-tab-1");
+    if (t0) t0.className = "cat-page-tab" + (pageIndex === 0 ? " active" : "");
+    if (t1) t1.className = "cat-page-tab" + (pageIndex === 1 ? " active" : "");
+  }
+
   function renderCategories() {
     var grid = document.getElementById("cat-grid");
+    var hqGrid = document.getElementById("huaqian-grid");
+    var activeHq = state.huaqianItem || "";
     var html = "";
     for (var i = 0; i < CATEGORIES.length; i++) {
       var c = CATEGORIES[i];
-      var isSel = (state.category === c.name);
+      var isSel = (!activeHq && state.category === c.name);
       var style = isSel
         ? "border-color:" + c.color + "; background:" + c.color + "26; box-shadow:0 0 12px " + c.color + "33;"
         : "";
@@ -3158,11 +3371,46 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     }
     grid.innerHTML = html;
 
-    var curCat = CATEGORIES.find(function(x) { return x.name === state.category; }) || CATEGORIES[0];
+    if (hqGrid) {
+      var hqHtml = "";
+      for (var j = 0; j < HUAQIAN_ITEMS.length; j++) {
+        var hq = HUAQIAN_ITEMS[j];
+        var isHqSel = (activeHq === hq.name);
+        var hqStyle = isHqSel
+          ? "border-color:" + hq.color + "; background:" + hq.color + "24; box-shadow:0 0 12px " + hq.color + "30;"
+          : "";
+        hqHtml += '<div class="huaqian-tile' + (isHqSel ? " selected" : "") + '" style="' + hqStyle + '" onclick="selectHuaqianItem(\\'' + hq.name + '\\')">' +
+                  '<div class="huaqian-title-row"><span class="huaqian-dot" style="background:' + hq.color + ';"></span><span class="huaqian-name">' + hq.name + '</span></div>' +
+                  '<div class="huaqian-sub">' + hq.sub + '</div>' +
+                  '</div>';
+      }
+      hqGrid.innerHTML = hqHtml;
+    }
+
     var badge = document.getElementById("cat-badge");
-    badge.innerText = curCat.icon + " " + curCat.name;
-    badge.style.color = curCat.color;
-    badge.style.background = curCat.color + "24";
+    var hintEl = document.getElementById("huaqian-hint");
+    var noteLbl = document.getElementById("note-label");
+    if (activeHq && HUAQIAN_META[activeHq]) {
+      var hqMeta = HUAQIAN_META[activeHq];
+      badge.innerText = activeHq + " / " + hqMeta.category;
+      badge.style.color = hqMeta.color;
+      badge.style.background = hqMeta.color + "24";
+      if (hintEl) {
+        hintEl.style.display = "block";
+        hintEl.innerText = "記帳歸類「" + hqMeta.category + "」並同步寫入花錢「" + activeHq + "」";
+      }
+      if (noteLbl) noteLbl.innerText = "備註（花錢・" + activeHq + " 歷史紀錄）";
+    } else {
+      var curCat = CATEGORIES.find(function(x) { return x.name === state.category; }) || CATEGORIES[0];
+      badge.innerText = curCat.icon + " " + curCat.name;
+      badge.style.color = curCat.color;
+      badge.style.background = curCat.color + "24";
+      if (hintEl) {
+        hintEl.style.display = "none";
+        hintEl.innerText = "";
+      }
+      if (noteLbl) noteLbl.innerText = "備註";
+    }
     updateSubmitButton();
   }
 
@@ -3171,7 +3419,17 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
       showError("欠錢模式不適用「收入」分類");
       return;
     }
+    state.huaqianItem = "";
     state.category = catName;
+    renderCategories();
+    renderQuickTags();
+  }
+
+  function selectHuaqianItem(itemName) {
+    var hqMeta = HUAQIAN_META[itemName];
+    if (!hqMeta) return;
+    state.huaqianItem = hqMeta.name;
+    state.category = hqMeta.category;
     renderCategories();
     renderQuickTags();
   }
@@ -3183,6 +3441,29 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     }
     syncDone = true;
     renderQuickTags();
+  }
+
+  function updateHuaqianNotesMap(newHqMap) {
+    if (newHqMap && typeof newHqMap === "object") {
+      huaqianNotesMap = newHqMap;
+    }
+    renderQuickTags();
+  }
+
+  function getHuaqianQuickTags(itemName) {
+    var hist = Array.isArray(huaqianNotesMap[itemName]) ? huaqianNotesMap[itemName] : [];
+    var chosen = [];
+    var seen = {};
+    for (var i = 0; i < hist.length; i++) {
+      if (chosen.length >= 10) break;
+      var txt = String(hist[i] || "").trim();
+      if (!txt || txt === itemName) continue;
+      var low = txt.toLowerCase();
+      if (seen[low]) continue;
+      seen[low] = true;
+      chosen.push(txt);
+    }
+    return chosen;
   }
 
   function markCategorySyncDone() {
@@ -3228,9 +3509,12 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
   function renderQuickTags() {
     var wrap = document.getElementById("tags-scroll");
     var curNote = document.getElementById("note-input").value.trim();
-    var list = getDisplayQuickTags(state.category);
+    var activeHq = state.huaqianItem || "";
+    var list = activeHq ? getHuaqianQuickTags(activeHq) : getDisplayQuickTags(state.category);
     if (list.length === 0) {
-      wrap.innerHTML = '<div class="tags-empty">' + (syncDone ? '此分類尚無過去備註紀錄' : '正在讀取常用備註...') + '</div>';
+      wrap.innerHTML = activeHq
+        ? '<div class="tags-empty">' + (syncDone ? ('花錢「' + escapeHtml(activeHq) + '」尚無歷史備註') : '正在讀取花錢歷史備註...') + '</div>'
+        : '<div class="tags-empty">' + (syncDone ? '此分類尚無過去備註紀錄' : '正在讀取常用備註...') + '</div>';
       return;
     }
     var html = "";
@@ -3243,7 +3527,8 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
   }
 
   function applyQuickTag(idx) {
-    var list = getDisplayQuickTags(state.category);
+    var activeHq = state.huaqianItem || "";
+    var list = activeHq ? getHuaqianQuickTags(activeHq) : getDisplayQuickTags(state.category);
     var text = list[idx];
     if (!text) return;
     var input = document.getElementById("note-input");
@@ -3530,8 +3815,9 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     hideError();
 
     var rawNote = document.getElementById("note-input").value.trim();
-    var finalNote = rawNote || state.category;
-    var finalCat = state.category;
+    var activeHq = (state.huaqianItem && HUAQIAN_META[state.huaqianItem]) ? state.huaqianItem : "";
+    var finalCat = activeHq ? HUAQIAN_META[activeHq].category : state.category;
+    var finalNote = rawNote || activeHq || finalCat;
     if (/Google[\\s\\*]*One|Gemini/i.test(finalNote)) {
       finalNote = "Gemini";
       finalCat = "3C";
@@ -3567,7 +3853,8 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
         isHalf: !!splitInfo.isHalf,
         Category: finalCat,
         "Recorded At": recordedAt,
-        note: finalNote
+        note: finalNote,
+        huaqianItem: state.huaqianItem || ""
       };
     } else {
       var amt = parseFloat(document.getElementById("amount-input").value);
@@ -3583,7 +3870,8 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
         Category: finalCat,
         Account: "現金",
         "Recorded At": recordedAt,
-        note: finalNote
+        note: finalNote,
+        huaqianItem: state.huaqianItem || ""
       };
     }
 
@@ -3597,7 +3885,7 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
 
   var lastSubmittedRecord = null;
 
-  function onQuickAddSuccess(res, updatedNotesByUser) {
+  function onQuickAddSuccess(res, updatedNotesByUser, updatedHqNotes) {
     state.submitting = false;
     lastSubmittedRecord = { mode: state.mode, res: res };
     var delBtn = document.getElementById("delete-last-btn");
@@ -3611,6 +3899,26 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
           categoryNotesByUser[u] = updatedNotesByUser[u];
         }
       });
+    }
+    if (updatedHqNotes && typeof updatedHqNotes === "object") {
+      huaqianNotesMap = updatedHqNotes;
+    }
+
+    var hqSync = (res && res.huaqianSync) || (res && res.record && res.record.huaqianSync) || null;
+    var hqRowEl = document.getElementById("sum-huaqian-row");
+    var hqBadgeEl = document.getElementById("sum-huaqian");
+    if (hqRowEl && hqBadgeEl) {
+      if (hqSync && hqSync.sheetName) {
+        hqRowEl.style.display = "flex";
+        hqBadgeEl.innerText = hqSync.synced
+          ? (hqSync.alreadyExisted ? ("花錢「" + hqSync.sheetName + "」已有相同紀錄") : ("已同步至花錢「" + hqSync.sheetName + "」"))
+          : "花錢同步失敗";
+      } else if (state.huaqianItem) {
+        hqRowEl.style.display = "flex";
+        hqBadgeEl.innerText = "已同步至花錢「" + state.huaqianItem + "」";
+      } else {
+        hqRowEl.style.display = "none";
+      }
     }
 
     if (state.mode === "split" && res) {
@@ -3638,7 +3946,9 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
       document.getElementById("sum-acc").innerText = "現金";
       var finalAmt = Number(rec.Amount || document.getElementById("amount-input").value || 0);
       document.getElementById("sum-amt").innerText = (rec.Category === "收入" ? "+$" : "$") + finalAmt.toLocaleString();
-      document.getElementById("success-msg").innerText = "已即時同步至雲端試算表";
+      document.getElementById("success-msg").innerText = (hqSync && hqSync.sheetName)
+        ? ("記帳已歸類「" + (rec.Category || state.category) + "」，並同步記錄至花錢「" + hqSync.sheetName + "」")
+        : "已即時同步至雲端試算表";
     }
 
     document.getElementById("form-view").style.display = "none";

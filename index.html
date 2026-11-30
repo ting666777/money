@@ -2995,11 +2995,146 @@
       color: var(--expense);
     }
 
+    .qa-cat-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qa-cat-pager-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--card-soft);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 2px;
+    }
+
+    .qa-cat-page-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .qa-cat-page-tab.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .qa-cat-pager {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      margin-top: 6px;
+      gap: 10px;
+    }
+
+    .qa-cat-pager::-webkit-scrollbar {
+      display: none;
+    }
+
+    .qa-cat-page {
+      flex: 0 0 100%;
+      min-width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
     .qa-cat-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       gap: 6px;
+    }
+
+    .qa-huaqian-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .qa-huaqian-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card-soft);
+      border: 1.5px solid var(--card-border);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .qa-huaqian-tile:active {
+      transform: scale(0.96);
+    }
+
+    .qa-huaqian-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      width: 100%;
+    }
+
+    .qa-huaqian-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .qa-huaqian-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .qa-huaqian-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding-left: 15px;
+    }
+
+    .qa-huaqian-hint {
       margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      display: none;
+    }
+
+    .qa-sum-huaqian-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.16);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .edit-success-view {
+      display: none;
+      text-align: center;
+      padding: 10px 2px 4px;
+    }
+
+    .edit-success-view .qa-check-circle {
+      margin: 4px auto 10px;
     }
 
     .qa-cat-tile {
@@ -3499,49 +3634,95 @@
         <h3 style="margin:0; font-size:1.05rem; font-weight:800;" id="modal-heading">修改記帳</h3>
         <button type="button" class="icon-btn" style="width:30px; height:30px;" onclick="closeEditModal()" title="關閉">✕</button>
       </div>
-      <form id="record-form" onsubmit="handleFormSubmit(event)">
-        <input type="hidden" id="form-row-index" value="">
-        <input type="hidden" id="form-user" value="定成">
-        <input type="hidden" id="form-category" value="食物">
-        <input type="hidden" id="form-account" value="現金">
+      <div id="edit-form-view">
+        <form id="record-form" onsubmit="handleFormSubmit(event)">
+          <input type="hidden" id="form-row-index" value="">
+          <input type="hidden" id="form-user" value="定成">
+          <input type="hidden" id="form-category" value="食物">
+          <input type="hidden" id="form-huaqian-item" value="">
+          <input type="hidden" id="form-account" value="現金">
 
-        <div class="qa-card qa-amount-card">
-          <div class="qa-amount-label-row">
-            <span class="qa-section-label">金額</span>
-            <span class="qa-cat-preview-pill" id="edit-cat-badge">食物</span>
+          <div class="qa-card qa-amount-card">
+            <div class="qa-amount-label-row">
+              <span class="qa-section-label">金額</span>
+              <span class="qa-cat-preview-pill" id="edit-cat-badge">食物</span>
+            </div>
+            <div class="qa-amount-input-wrap" style="padding-bottom:2px;">
+              <span class="qa-currency-symbol">$</span>
+              <input type="number" inputmode="decimal" step="any" min="0" class="qa-amount-input" id="form-amount" placeholder="0" required>
+            </div>
+            <div class="qa-time-inline">
+              <span class="qa-section-label">日期時間</span>
+              <input type="datetime-local" class="qa-time-input" id="form-time" required>
+            </div>
           </div>
-          <div class="qa-amount-input-wrap" style="padding-bottom:2px;">
-            <span class="qa-currency-symbol">$</span>
-            <input type="number" inputmode="decimal" step="any" min="0" class="qa-amount-input" id="form-amount" placeholder="0" required>
+
+          <div class="qa-card">
+            <div class="qa-cat-header-row">
+              <span class="qa-section-label">分類（可左右滑動）</span>
+              <div class="qa-cat-pager-tabs">
+                <button type="button" class="qa-cat-page-tab active" id="edit-cat-tab-0" onclick="switchCatPager('edit', 0)">一般</button>
+                <button type="button" class="qa-cat-page-tab" id="edit-cat-tab-1" onclick="switchCatPager('edit', 1)">花錢</button>
+              </div>
+            </div>
+            <div class="qa-cat-pager" id="edit-cat-pager" onscroll="onCatPagerScroll('edit')">
+              <div class="qa-cat-page">
+                <div class="qa-cat-grid" id="edit-cat-grid"></div>
+              </div>
+              <div class="qa-cat-page">
+                <div class="qa-huaqian-grid" id="edit-huaqian-grid"></div>
+              </div>
+            </div>
+            <div class="qa-huaqian-hint" id="edit-huaqian-hint"></div>
           </div>
-          <div class="qa-time-inline">
-            <span class="qa-section-label">日期時間</span>
-            <input type="datetime-local" class="qa-time-input" id="form-time" required>
+
+          <div class="qa-card">
+            <div class="qa-section-label" id="edit-note-label">備註</div>
+            <div class="qa-note-input-box">
+              <input type="text" class="qa-note-input" id="form-note" placeholder="輸入品項或店家" oninput="editOnNoteInput(this.value)" required>
+              <button type="button" class="qa-note-clear" id="edit-note-clear" onclick="editClearNote()">✕</button>
+            </div>
+            <div class="qa-tags-scroll" id="edit-tags-scroll"></div>
+          </div>
+
+          <div class="form-btn-group" style="margin-top:10px;">
+            <button type="button" class="btn-del" id="form-del-btn" style="display:none; align-items:center; justify-content:center;" onclick="handleDeleteCurrentRecord()" title="刪除">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
+            </button>
+            <button type="button" class="btn-cancel" onclick="closeEditModal()">取消</button>
+            <button type="submit" class="btn-submit" id="form-save-btn">儲存</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="edit-success-view" class="edit-success-view">
+        <div class="qa-check-circle">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        </div>
+        <div class="qa-success-title" style="font-size:1.15rem;">已更新並同步至花錢</div>
+        <div class="qa-success-sub" id="edit-success-msg">記帳已歸類並同步寫入花錢試算表</div>
+
+        <div class="qa-card qa-summary-card" style="text-align:left; margin-top:12px;">
+          <div class="qa-sum-row">
+            <span class="qa-sum-key">記帳分類</span>
+            <span class="qa-sum-val" id="edit-sum-cat">-</span>
+          </div>
+          <div class="qa-sum-row">
+            <span class="qa-sum-key">同步花錢</span>
+            <span class="qa-sum-huaqian-badge" id="edit-sum-huaqian">-</span>
+          </div>
+          <div class="qa-sum-row">
+            <span class="qa-sum-key">備註</span>
+            <span class="qa-sum-val" id="edit-sum-note">-</span>
+          </div>
+          <div class="qa-sum-row">
+            <span class="qa-sum-key">日期 / 金額</span>
+            <span class="qa-sum-amt" id="edit-sum-amt" style="font-size:1rem;">$0</span>
           </div>
         </div>
 
-        <div class="qa-card">
-          <div class="qa-section-label">分類</div>
-          <div class="qa-cat-grid" id="edit-cat-grid"></div>
-        </div>
-
-        <div class="qa-card">
-          <div class="qa-section-label">備註</div>
-          <div class="qa-note-input-box">
-            <input type="text" class="qa-note-input" id="form-note" placeholder="輸入品項或店家" oninput="editOnNoteInput(this.value)" required>
-            <button type="button" class="qa-note-clear" id="edit-note-clear" onclick="editClearNote()">✕</button>
-          </div>
-          <div class="qa-tags-scroll" id="edit-tags-scroll"></div>
-        </div>
-
-        <div class="form-btn-group" style="margin-top:10px;">
-          <button type="button" class="btn-del" id="form-del-btn" style="display:none; align-items:center; justify-content:center;" onclick="handleDeleteCurrentRecord()" title="刪除">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>
-          </button>
-          <button type="button" class="btn-cancel" onclick="closeEditModal()">取消</button>
-          <button type="submit" class="btn-submit" id="form-save-btn">儲存</button>
-        </div>
-      </form>
+        <button type="button" class="btn-submit" style="width:100%; margin-top:12px;" onclick="closeEditModal()">完成</button>
+      </div>
     </div>
   </div>
 
@@ -3601,12 +3782,26 @@
         </div>
 
         <div class="qa-card">
-          <div class="qa-section-label">分類</div>
-          <div class="qa-cat-grid" id="qa-cat-grid"></div>
+          <div class="qa-cat-header-row">
+            <span class="qa-section-label">分類（可左右滑動）</span>
+            <div class="qa-cat-pager-tabs">
+              <button type="button" class="qa-cat-page-tab active" id="qa-cat-tab-0" onclick="switchCatPager('qa', 0)">一般</button>
+              <button type="button" class="qa-cat-page-tab" id="qa-cat-tab-1" onclick="switchCatPager('qa', 1)">花錢</button>
+            </div>
+          </div>
+          <div class="qa-cat-pager" id="qa-cat-pager" onscroll="onCatPagerScroll('qa')">
+            <div class="qa-cat-page">
+              <div class="qa-cat-grid" id="qa-cat-grid"></div>
+            </div>
+            <div class="qa-cat-page">
+              <div class="qa-huaqian-grid" id="qa-huaqian-grid"></div>
+            </div>
+          </div>
+          <div class="qa-huaqian-hint" id="qa-huaqian-hint"></div>
         </div>
 
         <div class="qa-card">
-          <div class="qa-section-label">備註</div>
+          <div class="qa-section-label" id="qa-note-label">備註</div>
           <div class="qa-note-input-box">
             <input id="qa-note-input" class="qa-note-input" type="text" placeholder="輸入品項或店家" oninput="qaOnNoteInput(this.value)">
             <button type="button" class="qa-note-clear" id="qa-note-clear" onclick="qaClearNote()">✕</button>
@@ -3637,6 +3832,10 @@
           <div class="qa-sum-row">
             <span class="qa-sum-key">項目 / 分類</span>
             <span class="qa-sum-val" id="qa-sum-item">-</span>
+          </div>
+          <div class="qa-sum-row" id="qa-sum-huaqian-row" style="display:none;">
+            <span class="qa-sum-key">同步花錢</span>
+            <span class="qa-sum-huaqian-badge" id="qa-sum-huaqian">-</span>
           </div>
           <div class="qa-sum-row">
             <span class="qa-sum-key">付款帳戶</span>
@@ -3774,7 +3973,7 @@
       <div style="margin-top:14px; padding:10px 14px; background:var(--card-soft); border:1px solid var(--card-border); border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <span style="font-size:0.75rem; color:var(--text-muted);">系統版本：</span>
-          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.2.11</span>
+          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.3.0</span>
         </div>
         <button type="button" onclick="forceUpdatePwa();" style="border:none; background:transparent; color:var(--ding); font-size:0.75rem; font-weight:700; cursor:pointer; text-decoration:underline;">
           🔄 強制檢查更新
@@ -3873,7 +4072,7 @@
           splitLatestExpenseForBoth: function(payer, splitAmount, note, isHalf) {
             callGasApi({ action: "splitExpense", payer: payer, splitAmount: splitAmount, note: note, isHalf: !!isHalf });
           },
-          recordCashExpenseAndDebtSplit: function(payer, totalAmount, payerAmount, note, isHalf, category, skipDebtSync, recordedAt) {
+          recordCashExpenseAndDebtSplit: function(payer, totalAmount, payerAmount, note, isHalf, category, skipDebtSync, recordedAt, huaqianItem) {
             callGasApi({
               action: "cashSplit",
               payer: payer,
@@ -3883,7 +4082,8 @@
               isHalf: !!isHalf,
               category: category || "",
               skipDebtSync: !!skipDebtSync,
-              recordedAt: recordedAt || ""
+              recordedAt: recordedAt || "",
+              huaqianItem: huaqianItem || ""
             });
           },
           saveUserSettings: function(user, settings) {
@@ -3891,6 +4091,9 @@
           },
           getCategoryNotes: function(user) {
             callGasApi({ action: "getCategoryNotes", user: user });
+          },
+          getHuaqianNotes: function(force) {
+            callGasApi({ action: "getHuaqianNotes", force: !!force });
           },
           scanDuplicatesAndAnomalies: function(days, user) {
             callGasApi({ action: "scanDuplicatesAndAnomalies", days: days, user: user }, "report");
@@ -3920,6 +4123,16 @@
       "其他": { icon: "📦", color: "#64748b" }, // 灰色
       "收入": { icon: "💰", color: "#eab308" }  // 黃色
     };
+
+    // 「花錢」第二頁分類設定（對應記帳分類與試算表分頁，嚴格不使用表情符號）
+    const HUAQIAN_ITEMS_CONFIG = [
+      { name: "公仔", category: "娛樂", color: "#f97316", sub: "記帳歸類：娛樂" },
+      { name: "Fortnite", category: "娛樂", color: "#3b82f6", sub: "記帳歸類：娛樂" },
+      { name: "改車", category: "交通", color: "#06b6d4", sub: "記帳歸類：交通" },
+      { name: "遊戲", category: "娛樂", color: "#a855f7", sub: "記帳歸類：娛樂" }
+    ];
+    const HUAQIAN_META = {};
+    HUAQIAN_ITEMS_CONFIG.forEach(function(item) { HUAQIAN_META[item.name] = item; });
 
     let currentUser = "定成";
     let currentDimension = "day"; // "day" | "month" | "year"
@@ -4123,7 +4336,8 @@
             !!cp.isHalf,
             cp.category || "",
             !!cp.skipDebtSync,
-            cp.recordedAt || ""
+            cp.recordedAt || "",
+            cp.huaqianItem || ""
           );
       } else if (currentItem.type === "update") {
         google.script.run
@@ -4155,7 +4369,7 @@
       }
 
       // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-      const PWA_VERSION = "1.2.11";
+      const PWA_VERSION = "1.3.0";
       const verLabelEl = document.getElementById("settings-pwa-version-label");
       if (verLabelEl) verLabelEl.textContent = PWA_VERSION;
       const oldVer = localStorage.getItem("money_pwa_version");
@@ -5899,6 +6113,9 @@
       if (typeof google !== "undefined" && google.script && google.script.run) {
         const runner = google.script.run
           .withSuccessHandler(function(res) {
+            if (res && res.huaqianNotes && typeof res.huaqianNotes === "object") {
+              applyCloudHuaqianNotes(res.huaqianNotes);
+            }
             if (res && res.success && res.categoryNotes && typeof res.categoryNotes === "object") {
               webCategoryNotesSyncInFlight[user] = false;
               applyCloudCategoryNotes(user, res.categoryNotes);
@@ -5915,6 +6132,148 @@
       } else {
         fallbackFullSync();
       }
+    }
+
+    let webHuaqianNotesSyncInFlight = false;
+    let webHuaqianNotesFetchedAt = 0;
+
+    function loadWebHuaqianNotesCache() {
+      try {
+        const raw = localStorage.getItem("accounting_web_huaqian_notes_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveWebHuaqianNotesCache(notesMap) {
+      try {
+        localStorage.setItem("accounting_web_huaqian_notes_v1", JSON.stringify(notesMap || {}));
+      } catch (e) {}
+    }
+
+    function applyCloudHuaqianNotes(notesMap) {
+      if (!notesMap || typeof notesMap !== "object") return;
+      const keys = Object.keys(notesMap);
+      if (keys.length === 0) return;
+      saveWebHuaqianNotesCache(notesMap);
+      webHuaqianNotesFetchedAt = Date.now();
+      const qaModal = document.getElementById("quick-add-modal");
+      if (qaModal && qaModal.classList.contains("open") && qaState && qaState.huaqianItem) {
+        qaRenderQuickTags();
+      }
+      const editModal = document.getElementById("edit-modal");
+      const editHqEl = document.getElementById("form-huaqian-item");
+      if (editModal && editModal.classList.contains("open") && editHqEl && editHqEl.value) {
+        editRenderQuickTags();
+      }
+    }
+
+    function updateWebHuaqianNotesAfterAdd(huaqianItem, rawNote) {
+      const item = String(huaqianItem || "").trim();
+      const note = String(rawNote || "").trim();
+      if (!item || !HUAQIAN_META[item] || !note || note === item) return;
+      const map = Object.assign({}, loadWebHuaqianNotesCache());
+      const list = Array.isArray(map[item]) ? map[item].slice() : [];
+      const low = note.toLowerCase();
+      const filtered = list.filter(function(x) { return String(x || "").toLowerCase() !== low; });
+      filtered.unshift(note);
+      map[item] = filtered.slice(0, 10);
+      saveWebHuaqianNotesCache(map);
+    }
+
+    function syncWebHuaqianNotesIfNeeded(force) {
+      if (!navigator.onLine) return;
+      const cached = loadWebHuaqianNotesCache();
+      const hasCached = Object.keys(cached).some(function(k) { return Array.isArray(cached[k]) && cached[k].length > 0; });
+      if (!force && hasCached && webHuaqianNotesFetchedAt && (Date.now() - webHuaqianNotesFetchedAt < 10 * 60 * 1000)) {
+        return;
+      }
+      if (webHuaqianNotesSyncInFlight) return;
+      if (typeof google === "undefined" || !google.script || !google.script.run || typeof google.script.run.getHuaqianNotes !== "function") {
+        return;
+      }
+      webHuaqianNotesSyncInFlight = true;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          webHuaqianNotesSyncInFlight = false;
+          if (res && res.huaqianNotes && typeof res.huaqianNotes === "object") {
+            applyCloudHuaqianNotes(res.huaqianNotes);
+          }
+        })
+        .withFailureHandler(function() {
+          webHuaqianNotesSyncInFlight = false;
+        })
+        .getHuaqianNotes(!!force);
+    }
+
+    function getWebHuaqianQuickTags(huaqianItem) {
+      const item = String(huaqianItem || "").trim();
+      if (!item || !HUAQIAN_META[item]) return [];
+      const map = loadWebHuaqianNotesCache();
+      const hist = Array.isArray(map[item]) ? map[item] : [];
+      const chosen = [];
+      const seen = {};
+      for (let i = 0; i < hist.length; i++) {
+        if (chosen.length >= 10) break;
+        const txt = String(hist[i] || "").trim();
+        if (!txt || txt === item) continue;
+        const low = txt.toLowerCase();
+        if (seen[low]) continue;
+        seen[low] = true;
+        chosen.push(txt);
+      }
+      return chosen;
+    }
+
+    function switchCatPager(prefix, pageIndex) {
+      const pager = document.getElementById(prefix + "-cat-pager");
+      const tab0 = document.getElementById(prefix + "-cat-tab-0");
+      const tab1 = document.getElementById(prefix + "-cat-tab-1");
+      if (tab0) tab0.classList.toggle("active", pageIndex === 0);
+      if (tab1) tab1.classList.toggle("active", pageIndex === 1);
+      if (pager) {
+        const targetLeft = pageIndex === 1 ? pager.clientWidth : 0;
+        if (typeof pager.scrollTo === "function") {
+          pager.scrollTo({ left: targetLeft, behavior: "smooth" });
+        } else {
+          pager.scrollLeft = targetLeft;
+        }
+      }
+      if (pageIndex === 1) {
+        syncWebHuaqianNotesIfNeeded(false);
+      }
+    }
+
+    function onCatPagerScroll(prefix) {
+      const pager = document.getElementById(prefix + "-cat-pager");
+      if (!pager || !pager.clientWidth) return;
+      const pageIndex = (pager.scrollLeft >= pager.clientWidth * 0.45) ? 1 : 0;
+      const tab0 = document.getElementById(prefix + "-cat-tab-0");
+      const tab1 = document.getElementById(prefix + "-cat-tab-1");
+      if (tab0) tab0.classList.toggle("active", pageIndex === 0);
+      if (tab1) tab1.classList.toggle("active", pageIndex === 1);
+      if (pageIndex === 1) {
+        syncWebHuaqianNotesIfNeeded(false);
+      }
+    }
+
+    function renderHuaqianTilesHtml(selectedItem, clickFnName) {
+      let html = "";
+      for (let i = 0; i < HUAQIAN_ITEMS_CONFIG.length; i++) {
+        const item = HUAQIAN_ITEMS_CONFIG[i];
+        const isSel = (selectedItem === item.name);
+        const style = isSel
+          ? `border-color:${item.color}; background:${item.color}22; box-shadow:0 0 10px ${item.color}2c;`
+          : "";
+        html += `<div class="qa-huaqian-tile${isSel ? " selected" : ""}" style="${style}" onclick="${clickFnName}('${item.name}')">` +
+                `<div class="qa-huaqian-title-row"><span class="qa-huaqian-dot" style="background:${item.color};"></span><span class="qa-huaqian-name">${item.name}</span></div>` +
+                `<div class="qa-huaqian-sub">${item.sub}</div>` +
+                `</div>`;
+      }
+      return html;
     }
 
     function getWebDisplayQuickTags(user, catName) {
@@ -5950,12 +6309,14 @@
 
     function qaRenderCategories() {
       const grid = document.getElementById("qa-cat-grid");
+      const hqGrid = document.getElementById("qa-huaqian-grid");
       const cats = Object.keys(CATEGORY_META);
+      const activeHq = qaState.huaqianItem || "";
       let html = "";
       for (let i = 0; i < cats.length; i++) {
         const catName = cats[i];
         const meta = CATEGORY_META[catName];
-        const isSel = (qaState.category === catName);
+        const isSel = (!activeHq && qaState.category === catName);
         const style = isSel
           ? `border-color:${meta.color}; background:${meta.color}24; box-shadow:0 0 10px ${meta.color}30;`
           : "";
@@ -5965,12 +6326,34 @@
                 `</div>`;
       }
       grid.innerHTML = html;
+      if (hqGrid) {
+        hqGrid.innerHTML = renderHuaqianTilesHtml(activeHq, "qaSelectHuaqianItem");
+      }
 
-      const curMeta = CATEGORY_META[qaState.category] || CATEGORY_META["食物"];
       const badge = document.getElementById("qa-cat-badge");
-      badge.innerText = `${curMeta.icon} ${qaState.category}`;
-      badge.style.color = curMeta.color;
-      badge.style.background = `${curMeta.color}24`;
+      const hintEl = document.getElementById("qa-huaqian-hint");
+      const noteLabelEl = document.getElementById("qa-note-label");
+      if (activeHq && HUAQIAN_META[activeHq]) {
+        const hqMeta = HUAQIAN_META[activeHq];
+        badge.innerText = `${activeHq} / ${hqMeta.category}`;
+        badge.style.color = hqMeta.color;
+        badge.style.background = `${hqMeta.color}24`;
+        if (hintEl) {
+          hintEl.style.display = "block";
+          hintEl.innerText = `記帳歸類「${hqMeta.category}」並同步寫入花錢「${activeHq}」`;
+        }
+        if (noteLabelEl) noteLabelEl.innerText = `備註（花錢・${activeHq} 歷史紀錄）`;
+      } else {
+        const curMeta = CATEGORY_META[qaState.category] || CATEGORY_META["食物"];
+        badge.innerText = `${curMeta.icon} ${qaState.category}`;
+        badge.style.color = curMeta.color;
+        badge.style.background = `${curMeta.color}24`;
+        if (hintEl) {
+          hintEl.style.display = "none";
+          hintEl.innerText = "";
+        }
+        if (noteLabelEl) noteLabelEl.innerText = "備註";
+      }
       qaUpdateSubmitButton();
     }
 
@@ -5979,7 +6362,18 @@
         qaShowError("分攤 / 代墊模式不適用「收入」分類");
         return;
       }
+      qaState.huaqianItem = "";
       qaState.category = catName;
+      qaRenderCategories();
+      qaRenderQuickTags();
+    }
+
+    function qaSelectHuaqianItem(itemName) {
+      const hqMeta = HUAQIAN_META[itemName];
+      if (!hqMeta) return;
+      qaState.huaqianItem = hqMeta.name;
+      qaState.category = hqMeta.category;
+      syncWebHuaqianNotesIfNeeded(false);
       qaRenderCategories();
       qaRenderQuickTags();
     }
@@ -5987,10 +6381,15 @@
     function qaRenderQuickTags() {
       const wrap = document.getElementById("qa-tags-scroll");
       const curNote = document.getElementById("qa-note-input").value.trim();
+      const activeHq = qaState.huaqianItem || "";
       const noteOwner = (qaState.mode === "split") ? qaState.splitPayer : qaState.user;
-      const list = getWebDisplayQuickTags(noteOwner, qaState.category);
+      const list = activeHq
+        ? getWebHuaqianQuickTags(activeHq)
+        : getWebDisplayQuickTags(noteOwner, qaState.category);
       if (list.length === 0) {
-        wrap.innerHTML = '<div class="qa-tags-empty">此分類尚無過去備註紀錄</div>';
+        wrap.innerHTML = activeHq
+          ? `<div class="qa-tags-empty">花錢「${escapeHtml(activeHq)}」尚無歷史備註</div>`
+          : '<div class="qa-tags-empty">此分類尚無過去備註紀錄</div>';
         return;
       }
       let html = "";
@@ -6003,8 +6402,11 @@
     }
 
     function qaApplyQuickTag(idx) {
+      const activeHq = qaState.huaqianItem || "";
       const noteOwner = (qaState.mode === "split") ? qaState.splitPayer : qaState.user;
-      const list = getWebDisplayQuickTags(noteOwner, qaState.category);
+      const list = activeHq
+        ? getWebHuaqianQuickTags(activeHq)
+        : getWebDisplayQuickTags(noteOwner, qaState.category);
       const text = list[idx];
       if (!text) return;
       const input = document.getElementById("qa-note-input");
@@ -6330,6 +6732,7 @@
       qaState = {
         user: currentUser,
         category: "食物",
+        huaqianItem: "",
         account: "現金",
         targetDateStr: targetDateStr,
         mode: "normal",
@@ -6343,6 +6746,7 @@
 
       mergeWebCategoryNotesFromRecords(currentUser, allRecords, false);
       syncWebFullCategoryNotesIfNeeded(currentUser);
+      syncWebHuaqianNotesIfNeeded(false);
 
       document.getElementById("qa-amount-input").value = "";
       const payerInput = document.getElementById("qa-payer-amount-input");
@@ -6359,6 +6763,7 @@
       qaRenderQuickTags();
       qaRenderSplitUI();
       qaUpdateSubmitButton();
+      switchCatPager("qa", 0);
 
       document.getElementById("quick-add-modal").classList.add("open");
       focusInputSync(document.getElementById("qa-amount-input"));
@@ -6387,12 +6792,13 @@
       focusInputSync(document.getElementById("qa-amount-input"));
     }
 
-    function commitCashSplitOptimistically(splitInfo, finalCategory, finalNote, recordedAt) {
+    function commitCashSplitOptimistically(splitInfo, finalCategory, finalNote, recordedAt, huaqianItem) {
       const payer = splitInfo.payer;
       const debtor = splitInfo.debtor;
       const payerAmt = splitInfo.payerAmount;
       const debtorAmt = splitInfo.debtorAmount;
       const newYm = recordedAt.slice(0, 7);
+      const hqItem = String(huaqianItem || "").trim();
 
       if (currentDimension === "day" && recordedAt.length >= 10) {
         currentTimeKey = recordedAt.slice(0, 10);
@@ -6453,6 +6859,10 @@
       refreshView();
       checkRecentAuditIssues();
 
+      if (hqItem) {
+        updateWebHuaqianNotesAfterAdd(hqItem, finalNote);
+      }
+
       const cashSplitPayload = {
         payer: payer,
         totalAmount: splitInfo.totalAmount,
@@ -6461,7 +6871,23 @@
         isHalf: !!splitInfo.isHalf,
         category: finalCategory,
         skipDebtSync: false,
-        recordedAt: recordedAt
+        recordedAt: recordedAt,
+        huaqianItem: hqItem
+      };
+
+      const splitRefObj = {
+        payer: payer,
+        debtor: debtor,
+        payerAmount: payerAmt,
+        debtorAmount: debtorAmt,
+        totalAmount: splitInfo.totalAmount,
+        category: finalCategory,
+        note: finalNote,
+        recordedAt: recordedAt,
+        skipDebtSync: false,
+        payerRecord: optPayerRec,
+        debtorRecord: optDebtorRec,
+        huaqianSync: hqItem ? { sheetName: hqItem, date: recordedAt.slice(0, 10), amount: splitInfo.dingShare > 0 ? splitInfo.dingShare : splitInfo.totalAmount, note: finalNote === hqItem ? "" : finalNote } : null
       };
 
       if (!navigator.onLine) {
@@ -6469,7 +6895,7 @@
           type: "cashSplit",
           payload: cashSplitPayload
         });
-        return;
+        return splitRefObj;
       }
 
       enqueueServerMutation(function(done) {
@@ -6480,6 +6906,15 @@
             }
             if (optDebtorRec && res && res.debtorRecord && res.debtorRecord.rowIndex) {
               optDebtorRec.rowIndex = res.debtorRecord.rowIndex;
+            }
+            if (res && res.huaqianSync) {
+              splitRefObj.huaqianSync = res.huaqianSync;
+              const hqBadge = document.getElementById("qa-sum-huaqian");
+              if (hqBadge && hqItem) {
+                hqBadge.innerText = res.huaqianSync.alreadyExisted
+                  ? `花錢「${hqItem}」已有相同紀錄`
+                  : `已同步至花錢「${hqItem}」`;
+              }
             }
             saveLocalDashboardCache();
             done();
@@ -6520,22 +6955,11 @@
             cashSplitPayload.isHalf,
             cashSplitPayload.category,
             cashSplitPayload.skipDebtSync,
-            cashSplitPayload.recordedAt
+            cashSplitPayload.recordedAt,
+            cashSplitPayload.huaqianItem
           );
       });
-      return {
-        payer: payer,
-        debtor: debtor,
-        payerAmount: payerAmt,
-        debtorAmount: debtorAmt,
-        totalAmount: splitInfo.totalAmount,
-        category: finalCategory,
-        note: finalNote,
-        recordedAt: recordedAt,
-        skipDebtSync: false,
-        payerRecord: optPayerRec,
-        debtorRecord: optDebtorRec
-      };
+      return splitRefObj;
     }
 
     let qaLastSubmitted = null;
@@ -6593,7 +7017,8 @@
               recordedAt: s.recordedAt,
               skipDebtSync: s.skipDebtSync,
               payerRecord: s.payerRecord,
-              debtorRecord: s.debtorRecord
+              debtorRecord: s.debtorRecord,
+              huaqianSync: s.huaqianSync || null
             });
         });
       } else if (target.record) {
@@ -6613,7 +7038,8 @@
               recordedAt: rec["Recorded At"] || "",
               amount: rec.Amount,
               note: rec.note || "",
-              category: rec.Category || ""
+              category: rec.Category || "",
+              huaqianSync: rec.huaqianSync || null
             });
         });
       }
@@ -6625,8 +7051,9 @@
     function submitWebQuickRecord() {
       qaHideError();
       const rawNote = document.getElementById("qa-note-input").value.trim();
-      let finalCategory = qaState.category;
-      let finalNote = rawNote || finalCategory;
+      const activeHq = (qaState.huaqianItem && HUAQIAN_META[qaState.huaqianItem]) ? qaState.huaqianItem : "";
+      let finalCategory = activeHq ? HUAQIAN_META[activeHq].category : qaState.category;
+      let finalNote = rawNote || (activeHq || finalCategory);
       if (/Google[\s\*]*One|Gemini/i.test(finalNote)) {
         finalNote = "Gemini";
         finalCategory = "3C";
@@ -6644,6 +7071,8 @@
         ? qaTimeRaw.replace("T", " ").replace(/-/g, "/").slice(0, 16)
         : `${baseDate} ${hh}:${mm}`;
       const meta = CATEGORY_META[finalCategory] || CATEGORY_META["食物"];
+      const hqRowEl = document.getElementById("qa-sum-huaqian-row");
+      const hqBadgeEl = document.getElementById("qa-sum-huaqian");
 
       if (qaState.mode === "split") {
         const splitInfo = qaCalculateSplitDetails();
@@ -6660,7 +7089,7 @@
           return;
         }
 
-        const splitRef = commitCashSplitOptimistically(splitInfo, finalCategory, finalNote, recordedAt);
+        const splitRef = commitCashSplitOptimistically(splitInfo, finalCategory, finalNote, recordedAt, activeHq);
         qaLastSubmitted = { mode: "split", split: splitRef };
         qaResetDeleteButton();
 
@@ -6668,8 +7097,16 @@
         document.getElementById("qa-sum-item").innerText = `${meta.icon} ${finalNote}（${finalCategory}）`;
         document.getElementById("qa-sum-acc").innerText = `定成 $${splitInfo.dingShare.toLocaleString()} / 妤珊 $${splitInfo.yuShare.toLocaleString()} (現金分攤)`;
         document.getElementById("qa-sum-amt").innerText = `$${splitInfo.totalAmount.toLocaleString()}`;
+        if (hqRowEl && hqBadgeEl) {
+          if (activeHq) {
+            hqRowEl.style.display = "flex";
+            hqBadgeEl.innerText = navigator.onLine ? `同步寫入花錢「${activeHq}」...` : `離線待同步至花錢「${activeHq}」`;
+          } else {
+            hqRowEl.style.display = "none";
+          }
+        }
         document.getElementById("qa-success-msg").innerText = navigator.onLine
-          ? "已寫入雙方帳本並同步更新欠款與 LINE"
+          ? (activeHq ? `已寫入雙方帳本（${finalCategory}）並同步記錄至「花錢」＞ ${activeHq}` : "已寫入雙方帳本並同步更新欠款與 LINE")
           : "目前離線，已暫存待連線後自動同步";
 
         document.getElementById("qa-form-view").style.display = "none";
@@ -6691,7 +7128,8 @@
         Currency: "TWD",
         "Recorded At": recordedAt,
         note: finalNote,
-        "Account ID": 0
+        "Account ID": 0,
+        huaqianItem: activeHq
       };
 
       const savedOptRec = commitNewRecordOptimistically(payload);
@@ -6702,8 +7140,16 @@
       document.getElementById("qa-sum-item").innerText = `${meta.icon} ${finalNote}（${finalCategory}）`;
       document.getElementById("qa-sum-acc").innerText = "現金";
       document.getElementById("qa-sum-amt").innerText = (finalCategory === "收入" ? "+$" : "$") + amt.toLocaleString();
+      if (hqRowEl && hqBadgeEl) {
+        if (activeHq) {
+          hqRowEl.style.display = "flex";
+          hqBadgeEl.innerText = navigator.onLine ? `同步寫入花錢「${activeHq}」...` : `離線待同步至花錢「${activeHq}」`;
+        } else {
+          hqRowEl.style.display = "none";
+        }
+      }
       document.getElementById("qa-success-msg").innerText = navigator.onLine
-        ? "已即時寫入並同步至雲端"
+        ? (activeHq ? `記帳已歸類「${finalCategory}」，並同步記錄至「花錢」＞ ${activeHq}` : "已即時寫入並同步至雲端")
         : "目前離線，已暫存待連線後自動同步";
 
       document.getElementById("qa-form-view").style.display = "none";
@@ -6718,14 +7164,17 @@
 
     function editRenderCategories() {
       const grid = document.getElementById("edit-cat-grid");
+      const hqGrid = document.getElementById("edit-huaqian-grid");
       if (!grid) return;
       const curCat = document.getElementById("form-category").value || "食物";
+      const hqInput = document.getElementById("form-huaqian-item");
+      const activeHq = hqInput ? String(hqInput.value || "").trim() : "";
       const cats = Object.keys(CATEGORY_META);
       let html = "";
       for (let i = 0; i < cats.length; i++) {
         const catName = cats[i];
         const meta = CATEGORY_META[catName];
-        const isSel = (curCat === catName);
+        const isSel = (!activeHq && curCat === catName);
         const style = isSel
           ? `border-color:${meta.color}; background:${meta.color}24; box-shadow:0 0 10px ${meta.color}30;`
           : "";
@@ -6735,18 +7184,58 @@
                 `</div>`;
       }
       grid.innerHTML = html;
+      if (hqGrid) {
+        hqGrid.innerHTML = renderHuaqianTilesHtml(activeHq, "editSelectHuaqianItem");
+      }
 
-      const curMeta = CATEGORY_META[curCat] || CATEGORY_META["食物"];
       const badge = document.getElementById("edit-cat-badge");
-      if (badge) {
-        badge.innerText = curCat;
-        badge.style.color = curMeta.color;
-        badge.style.background = `${curMeta.color}24`;
+      const hintEl = document.getElementById("edit-huaqian-hint");
+      const noteLabelEl = document.getElementById("edit-note-label");
+      const saveBtn = document.getElementById("form-save-btn");
+      if (activeHq && HUAQIAN_META[activeHq]) {
+        const hqMeta = HUAQIAN_META[activeHq];
+        if (badge) {
+          badge.innerText = `${activeHq} / ${hqMeta.category}`;
+          badge.style.color = hqMeta.color;
+          badge.style.background = `${hqMeta.color}24`;
+        }
+        if (hintEl) {
+          hintEl.style.display = "block";
+          hintEl.innerText = `記帳維持「${hqMeta.category}」，儲存後同步寫入花錢「${activeHq}」`;
+        }
+        if (noteLabelEl) noteLabelEl.innerText = `備註（花錢・${activeHq} 歷史紀錄）`;
+        if (saveBtn) saveBtn.innerText = `儲存並同步至${activeHq}`;
+      } else {
+        const curMeta = CATEGORY_META[curCat] || CATEGORY_META["食物"];
+        if (badge) {
+          badge.innerText = curCat;
+          badge.style.color = curMeta.color;
+          badge.style.background = `${curMeta.color}24`;
+        }
+        if (hintEl) {
+          hintEl.style.display = "none";
+          hintEl.innerText = "";
+        }
+        if (noteLabelEl) noteLabelEl.innerText = "備註";
+        if (saveBtn) saveBtn.innerText = "儲存";
       }
     }
 
     function editSelectCategory(catName) {
+      const hqInput = document.getElementById("form-huaqian-item");
+      if (hqInput) hqInput.value = "";
       document.getElementById("form-category").value = catName;
+      editRenderCategories();
+      editRenderQuickTags();
+    }
+
+    function editSelectHuaqianItem(itemName) {
+      const hqMeta = HUAQIAN_META[itemName];
+      if (!hqMeta) return;
+      const hqInput = document.getElementById("form-huaqian-item");
+      if (hqInput) hqInput.value = hqMeta.name;
+      document.getElementById("form-category").value = hqMeta.category;
+      syncWebHuaqianNotesIfNeeded(false);
       editRenderCategories();
       editRenderQuickTags();
     }
@@ -6756,10 +7245,16 @@
       if (!wrap) return;
       const editUser = document.getElementById("form-user").value || currentUser;
       const editCat = document.getElementById("form-category").value || "食物";
+      const hqInput = document.getElementById("form-huaqian-item");
+      const activeHq = hqInput ? String(hqInput.value || "").trim() : "";
       const curNote = document.getElementById("form-note").value.trim();
-      const list = getWebDisplayQuickTags(editUser, editCat);
+      const list = activeHq
+        ? getWebHuaqianQuickTags(activeHq)
+        : getWebDisplayQuickTags(editUser, editCat);
       if (list.length === 0) {
-        wrap.innerHTML = '<div class="qa-tags-empty">此分類尚無過去備註紀錄</div>';
+        wrap.innerHTML = activeHq
+          ? `<div class="qa-tags-empty">花錢「${escapeHtml(activeHq)}」尚無歷史備註</div>`
+          : '<div class="qa-tags-empty">此分類尚無過去備註紀錄</div>';
         return;
       }
       let html = "";
@@ -6774,7 +7269,11 @@
     function editApplyQuickTag(idx) {
       const editUser = document.getElementById("form-user").value || currentUser;
       const editCat = document.getElementById("form-category").value || "食物";
-      const list = getWebDisplayQuickTags(editUser, editCat);
+      const hqInput = document.getElementById("form-huaqian-item");
+      const activeHq = hqInput ? String(hqInput.value || "").trim() : "";
+      const list = activeHq
+        ? getWebHuaqianQuickTags(activeHq)
+        : getWebDisplayQuickTags(editUser, editCat);
       const text = list[idx];
       if (!text) return;
       document.getElementById("form-note").value = text;
@@ -6813,12 +7312,21 @@
       if (editClearBtn) editClearBtn.style.display = initNote ? "block" : "none";
       document.getElementById("form-amount").value = rec.Amount !== undefined ? rec.Amount : rec.amount;
       document.getElementById("form-category").value = rec.Category || rec.category || "食物";
+      const hqInput = document.getElementById("form-huaqian-item");
+      if (hqInput) hqInput.value = "";
       document.getElementById("form-account").value = rec.Account || rec.account || "現金";
+
+      const editFormView = document.getElementById("edit-form-view");
+      const editSuccessView = document.getElementById("edit-success-view");
+      if (editFormView) editFormView.style.display = "block";
+      if (editSuccessView) editSuccessView.style.display = "none";
 
       mergeWebCategoryNotesFromRecords(rec.user, allRecords, false);
       syncWebFullCategoryNotesIfNeeded(rec.user);
+      syncWebHuaqianNotesIfNeeded(false);
       editRenderCategories();
       editRenderQuickTags();
+      switchCatPager("edit", 0);
 
       // 轉換 Recorded At 為 datetime-local 格式 (yyyy-MM-ddTHH:mm)
       const rawTime = String(rec["Recorded At"] || rec.recordedAt || "");
@@ -6833,6 +7341,10 @@
     function closeEditModal() {
       document.getElementById("edit-modal").classList.remove("open");
       document.body.classList.remove("modal-open");
+      const editFormView = document.getElementById("edit-form-view");
+      const editSuccessView = document.getElementById("edit-success-view");
+      if (editFormView) editFormView.style.display = "block";
+      if (editSuccessView) editSuccessView.style.display = "none";
     }
 
     function inferAccountIdFromName(accountName) {
@@ -6865,6 +7377,7 @@
         }
       });
 
+      const hqItem = String(payload.huaqianItem || "").trim();
       const optimisticRec = {
         rowIndex: 2,
         user: user,
@@ -6874,10 +7387,14 @@
         Currency: "TWD",
         "Recorded At": recordedAt,
         note: finalNote,
-        "Account ID": finalAccountId
+        "Account ID": finalAccountId,
+        huaqianSync: hqItem ? { sheetName: hqItem, date: recordedAt.slice(0, 10), amount: amount, note: finalNote === hqItem ? "" : finalNote } : null
       };
       allRecords.unshift(optimisticRec);
       updateWebCategoryNotesAfterAdd(user, finalCategory, finalNote);
+      if (hqItem) {
+        updateWebHuaqianNotesAfterAdd(hqItem, finalNote);
+      }
 
       const newYm = recordedAt.slice(0, 7);
       if (finalCategory !== "收入" && newYm) {
@@ -6907,6 +7424,15 @@
             }
             if (savedServerRec && savedServerRec["Account ID"] !== undefined) {
               optimisticRec["Account ID"] = savedServerRec["Account ID"];
+            }
+            if (savedServerRec && savedServerRec.huaqianSync) {
+              optimisticRec.huaqianSync = savedServerRec.huaqianSync;
+              const hqBadge = document.getElementById("qa-sum-huaqian");
+              if (hqBadge && hqItem) {
+                hqBadge.innerText = savedServerRec.huaqianSync.alreadyExisted
+                  ? `花錢「${hqItem}」已有相同紀錄`
+                  : `已同步至花錢「${hqItem}」`;
+              }
             }
             saveLocalDashboardCache();
             done();
@@ -6942,11 +7468,14 @@
       const note = document.getElementById("form-note").value.trim();
       const amount = parseFloat(document.getElementById("form-amount").value);
       const category = document.getElementById("form-category").value;
+      const hqInputEl = document.getElementById("form-huaqian-item");
+      const rawHqItem = hqInputEl ? String(hqInputEl.value || "").trim() : "";
+      const activeHq = (rawHqItem && HUAQIAN_META[rawHqItem]) ? rawHqItem : "";
       const account = document.getElementById("form-account").value;
       const timeVal = document.getElementById("form-time").value;
       const recordedAt = timeVal.replace("T", " ").replace(/-/g, "/");
-      let finalNote = note || category;
-      let finalCategory = category;
+      let finalNote = note || (activeHq || category);
+      let finalCategory = activeHq ? HUAQIAN_META[activeHq].category : category;
       // 💡 只要輸入或包含 google one 或 gemini，一律自動轉寫為 "Gemini" 並強制歸類為 3C
       if (/Google[\s\*]*One|Gemini/i.test(finalNote)) {
         finalNote = "Gemini";
@@ -6966,11 +7495,34 @@
         Currency: "TWD",
         "Recorded At": recordedAt,
         note: finalNote,
-        "Account ID": finalAccountId
+        "Account ID": finalAccountId,
+        huaqianItem: activeHq
       };
 
-      // ⚡ 1. 樂觀更新 (Optimistic UI)：0.01 秒立即關閉彈窗並更新畫面與本地快取，不再空等網路！
-      closeEditModal();
+      if (activeHq) {
+        updateWebHuaqianNotesAfterAdd(activeHq, finalNote);
+        const editFormView = document.getElementById("edit-form-view");
+        const editSuccessView = document.getElementById("edit-success-view");
+        if (editFormView) editFormView.style.display = "none";
+        if (editSuccessView) editSuccessView.style.display = "block";
+        const catEl = document.getElementById("edit-sum-cat");
+        const hqEl = document.getElementById("edit-sum-huaqian");
+        const noteEl = document.getElementById("edit-sum-note");
+        const amtEl = document.getElementById("edit-sum-amt");
+        const msgEl = document.getElementById("edit-success-msg");
+        if (catEl) catEl.innerText = finalCategory;
+        if (hqEl) hqEl.innerText = navigator.onLine ? `同步寫入花錢「${activeHq}」...` : `離線待同步至花錢「${activeHq}」`;
+        if (noteEl) noteEl.innerText = finalNote;
+        if (amtEl) amtEl.innerText = `${recordedAt.slice(0, 10)} · $${amount.toLocaleString()}`;
+        if (msgEl) {
+          msgEl.innerText = navigator.onLine
+            ? `記帳已歸類為「${finalCategory}」，正在同步記錄至「花錢」＞ ${activeHq}`
+            : `記帳已歸類為「${finalCategory}」，待連線後自動同步至「花錢」＞ ${activeHq}`;
+        }
+      } else {
+        // ⚡ 1. 樂觀更新 (Optimistic UI)：0.01 秒立即關閉彈窗並更新畫面與本地快取，不再空等網路！
+        closeEditModal();
+      }
       if (currentDimension === "day" && recordedAt.length >= 10) {
         currentTimeKey = recordedAt.slice(0, 10);
       }
@@ -7048,6 +7600,24 @@
             .withSuccessHandler(function(updatedServerRec) {
               if (targetRec && updatedServerRec && updatedServerRec.rowIndex) {
                 targetRec.rowIndex = updatedServerRec.rowIndex;
+              }
+              if (activeHq && updatedServerRec && updatedServerRec.huaqianSync) {
+                const hqEl = document.getElementById("edit-sum-huaqian");
+                const msgEl = document.getElementById("edit-success-msg");
+                if (updatedServerRec.huaqianSync.synced) {
+                  if (hqEl) {
+                    hqEl.innerText = updatedServerRec.huaqianSync.alreadyExisted
+                      ? `花錢「${activeHq}」已有相同紀錄`
+                      : `已同步至花錢「${activeHq}」`;
+                  }
+                  if (msgEl) {
+                    msgEl.innerText = updatedServerRec.huaqianSync.alreadyExisted
+                      ? `記帳已維持「${finalCategory}」，花錢「${activeHq}」已有同筆紀錄未重複寫入`
+                      : `記帳已歸類為「${finalCategory}」，並已成功寫入「花錢」＞ ${activeHq}`;
+                  }
+                } else if (hqEl) {
+                  hqEl.innerText = `花錢同步失敗`;
+                }
               }
               saveLocalDashboardCache();
               done();
@@ -7331,6 +7901,12 @@
           if (data && data.categoryNotes) {
             syncCategoryNotesFromServer(data.categoryNotes);
           }
+          if (data && data.huaqianNotes) {
+            applyCloudHuaqianNotes(data.huaqianNotes);
+          }
+          if (data && data.huaqianNotes) {
+            applyCloudHuaqianNotes(data.huaqianNotes);
+          }
           if (data && data.allRecords) {
             allRecords = normalizeRecords(data.allRecords);
             isFullHistoryLoaded = !!data.isCompleteHistory;
@@ -7416,6 +7992,12 @@
           }
           if (data && data.categoryNotes) {
             syncCategoryNotesFromServer(data.categoryNotes);
+          }
+          if (data && data.huaqianNotes) {
+            applyCloudHuaqianNotes(data.huaqianNotes);
+          }
+          if (data && data.huaqianNotes) {
+            applyCloudHuaqianNotes(data.huaqianNotes);
           }
           if (data && data.allRecords) {
             const freshRecs = normalizeRecords(data.allRecords);
