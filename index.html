@@ -2612,6 +2612,91 @@
       flex-shrink: 0;
     }
 
+    .rep-ai-card {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(56, 189, 248, 0.06));
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      border-radius: 14px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rep-ai-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rep-ai-badge-grp {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .rep-ai-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .rep-ai-scope {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rep-ai-refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: opacity 0.15s ease, color 0.15s ease;
+    }
+
+    .rep-ai-refresh-btn:active {
+      opacity: 0.7;
+    }
+
+    .rep-ai-refresh-btn:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .rep-ai-text {
+      font-size: 0.84rem;
+      line-height: 1.5;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+
+    .rep-ai-text.loading {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
     /* ⚡ 網頁版快速記帳全頁彈窗（跟隨當前網頁主題色系） */
     .quick-add-overlay {
       display: none;
@@ -3689,7 +3774,7 @@
       <div style="margin-top:14px; padding:10px 14px; background:var(--card-soft); border:1px solid var(--card-border); border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <span style="font-size:0.75rem; color:var(--text-muted);">系統版本：</span>
-          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.2.8</span>
+          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.2.9</span>
         </div>
         <button type="button" onclick="forceUpdatePwa();" style="border:none; background:transparent; color:var(--ding); font-size:0.75rem; font-weight:700; cursor:pointer; text-decoration:underline;">
           🔄 強制檢查更新
@@ -3809,6 +3894,9 @@
           },
           scanDuplicatesAndAnomalies: function(days, user) {
             callGasApi({ action: "scanDuplicatesAndAnomalies", days: days, user: user }, "report");
+          },
+          generateReportAiSummary: function(payload) {
+            callGasApi({ action: "generateReportAiSummary", payload: payload });
           }
         };
       }
@@ -4067,7 +4155,7 @@
       }
 
       // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-      const PWA_VERSION = "1.2.8";
+      const PWA_VERSION = "1.2.9";
       const verLabelEl = document.getElementById("settings-pwa-version-label");
       if (verLabelEl) verLabelEl.textContent = PWA_VERSION;
       const oldVer = localStorage.getItem("money_pwa_version");
@@ -9051,6 +9139,40 @@
             `;
           }).join("");
 
+      const reportTabType = isWeekly ? "weekly" : (isYearly ? "yearly" : "monthly");
+      const aiScopeText = isWeekly
+        ? `對比${prevName}`
+        : (isYearly ? `對比${prevName}` : `對比${prevName}`);
+      const aiPayload = {
+        user: currentUser,
+        tab: reportTabType,
+        periodTitle: ctx.periodTitle,
+        prevLabel: prevName,
+        isPartial: !!ctx.isPartial,
+        currTotal: ctx.currTotal,
+        prevTotal: ctx.prevTotal,
+        diff: diff,
+        pct: pct,
+        dailyAvg: ctx.dailyAvg || 0,
+        monthlyAvg: ctx.monthlyAvg || 0,
+        budget: ctx.budget || 0,
+        mostGrown: mostGrown ? { cat: mostGrown.cat, diff: mostGrown.diff, curr: mostGrown.curr, prev: mostGrown.prev } : null,
+        mostSaved: mostSaved ? { cat: mostSaved.cat, diff: mostSaved.diff, curr: mostSaved.curr, prev: mostSaved.prev } : null,
+        topCategories: catDeltaList.slice(0, 5).map(c => ({
+          cat: c.cat,
+          curr: c.curr,
+          prev: c.prev,
+          diff: c.diff,
+          count: c.count
+        })),
+        topItems: top3Recs.map(r => ({
+          note: r.note || r.Category || "項目",
+          amount: Math.round(Number(r.Amount) || 0),
+          category: r.Category || "其他"
+        }))
+      };
+      window.reportCurrentAiPayload = aiPayload;
+
       body.innerHTML = `
         <div class="report-period-nav">
           <button type="button" class="nav-arrow-sm" onclick="navigateReportStep(-1)">
@@ -9091,6 +9213,20 @@
           </div>
         </div>
 
+        <div class="rep-ai-card" id="rep-ai-card">
+          <div class="rep-ai-head">
+            <div class="rep-ai-badge-grp">
+              <span class="rep-ai-pill">AI 總結</span>
+              <span class="rep-ai-scope">${escapeHtml(aiScopeText)}</span>
+            </div>
+            <button type="button" class="rep-ai-refresh-btn" id="rep-ai-refresh-btn" onclick="refreshCurrentReportAiSummary()" title="重新生成總結">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              <span>換一句</span>
+            </button>
+          </div>
+          <div class="rep-ai-text loading" id="rep-ai-summary-text">正在整理本期與上期的花費重點...</div>
+        </div>
+
         <div class="rep-section-card">
           <div class="rep-sec-title">
             <span>${isWeekly ? "週一 ～ 週日 花費分佈" : (isYearly ? "當年度各月花費分佈" : "當月每日花費分佈")}</span>
@@ -9129,6 +9265,141 @@
           <div class="rep-top-list">${topItemsHtml}</div>
         </div>
       `;
+
+      requestReportAiSummary(aiPayload, false);
+    }
+
+    let reportAiReqSeq = 0;
+    let reportAiDebounceTimer = null;
+
+    function buildClientReportAiCacheKey(payload) {
+      const catSig = (payload.topCategories || []).slice(0, 4).map(c => `${c.cat}:${c.curr}:${c.prev}`).join(",");
+      const itemSig = (payload.topItems || []).slice(0, 3).map(it => `${it.note}:${it.amount}`).join(",");
+      return [
+        "v1",
+        payload.user || "定成",
+        payload.tab || "monthly",
+        payload.periodTitle || "",
+        payload.prevLabel || "",
+        payload.currTotal || 0,
+        payload.prevTotal || 0,
+        payload.budget || 0,
+        catSig,
+        itemSig
+      ].join("|");
+    }
+
+    function loadReportAiLocalCacheMap() {
+      try {
+        const raw = localStorage.getItem("rep_ai_cache_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveReportAiLocalCacheEntry(key, summary) {
+      if (!key || !summary) return;
+      try {
+        const map = loadReportAiLocalCacheMap();
+        map[key] = { summary: summary, ts: Date.now() };
+        const keys = Object.keys(map);
+        if (keys.length > 40) {
+          keys.sort((a, b) => ((map[a] && map[a].ts) || 0) - ((map[b] && map[b].ts) || 0));
+          keys.slice(0, keys.length - 40).forEach(k => { delete map[k]; });
+        }
+        localStorage.setItem("rep_ai_cache_v1", JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function buildLocalReportAiFallback(payload) {
+      const tab = payload.tab || "monthly";
+      const pWord = tab === "weekly" ? "這週" : (tab === "yearly" ? "今年" : "這個月");
+      const prevWord = tab === "weekly" ? "上週" : (tab === "yearly" ? "去年" : "上個月");
+      const curr = Math.round(Number(payload.currTotal) || 0);
+      const prev = Math.round(Number(payload.prevTotal) || 0);
+      const d = curr - prev;
+      const grown = payload.mostGrown && payload.mostGrown.diff > 0 ? payload.mostGrown : null;
+      const saved = payload.mostSaved && payload.mostSaved.diff < 0 ? payload.mostSaved : null;
+      if (curr <= 0) return `${pWord}目前維持零花費紀錄，荷包守得很穩。`;
+      if (prev <= 0) return `${pWord}累積支出 $${curr.toLocaleString()}，持續掌握花費節奏。`;
+      const pctNum = Math.round((Math.abs(d) / prev) * 100);
+      if (d > 0 && pctNum >= 10) return `${pWord}比${prevWord}多花了 $${d.toLocaleString()}（+${pctNum}%）${grown ? `，${grown.cat}漲幅最大` : ""}，荷包要稍微踩煞車了。`;
+      if (d < 0 && pctNum >= 10) return `${pWord}比${prevWord}少花了 $${Math.abs(d).toLocaleString()}（-${pctNum}%）${saved ? `，${saved.cat}省下不少` : ""}，控管表現很不錯。`;
+      return `${pWord}開銷與${prevWord}相近，整體花費節奏相當平穩。`;
+    }
+
+    function refreshCurrentReportAiSummary() {
+      if (!window.reportCurrentAiPayload) return;
+      requestReportAiSummary(window.reportCurrentAiPayload, true);
+    }
+
+    function requestReportAiSummary(payload, forceRefresh) {
+      if (!payload) return;
+      if (reportAiDebounceTimer) {
+        clearTimeout(reportAiDebounceTimer);
+        reportAiDebounceTimer = null;
+      }
+
+      const textEl = document.getElementById("rep-ai-summary-text");
+      const btnEl = document.getElementById("rep-ai-refresh-btn");
+      if (!textEl) return;
+
+      const cacheKey = buildClientReportAiCacheKey(payload);
+      if (!forceRefresh) {
+        const localMap = loadReportAiLocalCacheMap();
+        if (localMap[cacheKey] && localMap[cacheKey].summary) {
+          textEl.className = "rep-ai-text";
+          textEl.innerText = localMap[cacheKey].summary;
+          if (btnEl) btnEl.disabled = false;
+          return;
+        }
+      }
+
+      const mySeq = ++reportAiReqSeq;
+      textEl.className = "rep-ai-text loading";
+      textEl.innerText = forceRefresh ? "正在重新生成 AI 點評..." : "AI 正在分析本期與上期花費差異...";
+      if (btnEl) btnEl.disabled = true;
+
+      const fireRequest = function() {
+        if (mySeq !== reportAiReqSeq) return;
+        const reqBody = Object.assign({}, payload, { forceRefresh: !!forceRefresh });
+        const applySummary = function(summaryText) {
+          if (mySeq !== reportAiReqSeq) return;
+          const el = document.getElementById("rep-ai-summary-text");
+          const b = document.getElementById("rep-ai-refresh-btn");
+          if (el) {
+            el.className = "rep-ai-text";
+            el.innerText = summaryText;
+          }
+          if (b) b.disabled = false;
+        };
+
+        if (typeof google !== "undefined" && google.script && google.script.run && typeof google.script.run.generateReportAiSummary === "function") {
+          google.script.run
+            .withSuccessHandler(function(res) {
+              const txt = (res && res.summary) ? String(res.summary).trim() : buildLocalReportAiFallback(payload);
+              if (res && res.summary) {
+                saveReportAiLocalCacheEntry(cacheKey, txt);
+              }
+              applySummary(txt);
+            })
+            .withFailureHandler(function() {
+              applySummary(buildLocalReportAiFallback(payload));
+            })
+            .generateReportAiSummary(reqBody);
+        } else {
+          applySummary(buildLocalReportAiFallback(payload));
+        }
+      };
+
+      if (forceRefresh) {
+        fireRequest();
+      } else {
+        reportAiDebounceTimer = setTimeout(fireRequest, 180);
+      }
     }
   </script>
 </body>
