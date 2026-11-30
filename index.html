@@ -3490,7 +3490,7 @@
             <span class="qa-section-label" id="qa-amount-label">消費金額</span>
             <span class="qa-cat-preview-pill" id="qa-cat-badge">🍽️ 食物</span>
           </div>
-          <div class="qa-amount-input-wrap">
+          <div class="qa-amount-input-wrap" onclick="focusInputSync(document.getElementById('qa-amount-input'))">
             <span class="qa-currency-symbol">$</span>
             <input id="qa-amount-input" class="qa-amount-input" type="number" inputmode="decimal" step="any" min="0" placeholder="0" oninput="qaOnMainAmountInput()">
           </div>
@@ -3689,7 +3689,7 @@
       <div style="margin-top:14px; padding:10px 14px; background:var(--card-soft); border:1px solid var(--card-border); border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <span style="font-size:0.75rem; color:var(--text-muted);">系統版本：</span>
-          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.2.7</span>
+          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.2.8</span>
         </div>
         <button type="button" onclick="forceUpdatePwa();" style="border:none; background:transparent; color:var(--ding); font-size:0.75rem; font-weight:700; cursor:pointer; text-decoration:underline;">
           🔄 強制檢查更新
@@ -4067,7 +4067,7 @@
       }
 
       // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-      const PWA_VERSION = "1.2.7";
+      const PWA_VERSION = "1.2.8";
       const verLabelEl = document.getElementById("settings-pwa-version-label");
       if (verLabelEl) verLabelEl.textContent = PWA_VERSION;
       const oldVer = localStorage.getItem("money_pwa_version");
@@ -6074,6 +6074,16 @@
       // 已精簡移除預覽文字區，保留空白函式相容呼叫
     }
 
+    function focusInputSync(el) {
+      if (!el) return;
+      try {
+        void el.offsetHeight;
+        el.focus({ preventScroll: true });
+      } catch (e) {
+        try { el.focus(); } catch (_) {}
+      }
+    }
+
     function qaSetMode(mode) {
       qaHideError();
       qaState.mode = (mode === "split") ? "split" : "normal";
@@ -6089,6 +6099,10 @@
       qaRenderQuickTags();
       qaRenderSplitUI();
       qaUpdateSubmitButton();
+      const amtEl = document.getElementById("qa-amount-input");
+      if (amtEl && !String(amtEl.value || "").trim()) {
+        focusInputSync(amtEl);
+      }
     }
 
     function qaSelectSplitPayer(payer) {
@@ -6259,11 +6273,8 @@
       qaUpdateSubmitButton();
 
       document.getElementById("quick-add-modal").classList.add("open");
+      focusInputSync(document.getElementById("qa-amount-input"));
       document.body.classList.add("modal-open");
-      setTimeout(function() {
-        const amtEl = document.getElementById("qa-amount-input");
-        if (amtEl) amtEl.focus();
-      }, 120);
     }
 
     function closeQuickAddModal() {
@@ -6285,10 +6296,7 @@
 
       document.getElementById("qa-success-view").style.display = "none";
       document.getElementById("qa-form-view").style.display = "block";
-      setTimeout(function() {
-        const amtEl = document.getElementById("qa-amount-input");
-        if (amtEl) amtEl.focus();
-      }, 120);
+      focusInputSync(document.getElementById("qa-amount-input"));
     }
 
     function commitCashSplitOptimistically(splitInfo, finalCategory, finalNote, recordedAt) {
@@ -7114,7 +7122,7 @@
       inp.value = "";
 
       document.getElementById("split-debt-modal").classList.add("open");
-      setTimeout(() => { inp.focus(); }, 80);
+      focusInputSync(inp);
     }
 
     function fillHalfSplitAmount() {

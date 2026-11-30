@@ -17,7 +17,7 @@
  */
 
 // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-const WIDGET_VERSION = "1.3.1";
+const WIDGET_VERSION = "1.3.2";
 
 // 🔗 您的 Google Apps Script 記帳 Web App 部署網址（/exec 結尾）
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw-lI8xekExLAo2D9xtJXReDGejy4qrR-7GcCsWeTUvmMwJwzmObXIoOHvK057e5Rwz/exec";
@@ -3012,7 +3012,7 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
           <span class="section-label" id="amount-label">消費金額</span>
           <span class="cat-preview-pill" id="cat-badge">🍽️ 食物</span>
         </div>
-        <div class="amount-input-wrap">
+        <div class="amount-input-wrap" onclick="focusInputSync(document.getElementById('amount-input'))">
           <span class="currency-symbol">$</span>
           <input id="amount-input" class="amount-input" type="number" inputmode="decimal" step="any" min="0" placeholder="0" autofocus>
         </div>
@@ -3371,6 +3371,16 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     // 已精簡移除試算文字區
   }
 
+  function focusInputSync(el) {
+    if (!el) return;
+    try {
+      void el.offsetHeight;
+      el.focus({ preventScroll: true });
+    } catch (e) {
+      try { el.focus(); } catch (_) {}
+    }
+  }
+
   function setMode(mode) {
     hideError();
     state.mode = (mode === "split") ? "split" : "normal";
@@ -3387,6 +3397,10 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
     renderQuickTags();
     renderSplitUI();
     updateSubmitButton();
+    var amtEl = document.getElementById("amount-input");
+    if (amtEl && !String(amtEl.value || "").trim()) {
+      focusInputSync(amtEl);
+    }
   }
 
   function selectSplitPayer(payer) {
@@ -3655,9 +3669,7 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
 
     document.getElementById("success-view").style.display = "none";
     document.getElementById("form-view").style.display = "block";
-    setTimeout(function() {
-      document.getElementById("amount-input").focus();
-    }, 120);
+    focusInputSync(document.getElementById("amount-input"));
   }
 
   function openFullDashboard() {
@@ -3698,9 +3710,10 @@ function buildQuickAddHtml(initialUser, initialNotesByUser, hasNotesCache) {
   renderCategories();
   renderQuickTags();
   renderSplitUI();
+  focusInputSync(document.getElementById("amount-input"));
   setTimeout(function() {
-    document.getElementById("amount-input").focus();
-  }, 180);
+    focusInputSync(document.getElementById("amount-input"));
+  }, 120);
 </script>
 </body>
 </html>`;
