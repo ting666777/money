@@ -402,6 +402,19 @@
       border-radius: 50%;
     }
 
+    .reminder-badge-dot {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      background: #ef4444;
+      border: 1.5px solid var(--card);
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(239, 68, 68, 0.45);
+      pointer-events: none;
+    }
+
     /* ⚠️ 頂部常駐錯誤與重複警告橫幅 */
     .alert-banner {
       display: none;
@@ -1935,6 +1948,131 @@
       border: 1px solid rgba(128, 128, 128, 0.35);
     }
 
+    /* 提醒通知 Modal 樣式 */
+    .reminder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 55vh;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+
+    .reminder-card {
+      background: var(--card-soft);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .reminder-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .reminder-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.14);
+      color: #dc2626;
+    }
+
+    .reminder-tag.is-test {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--ding);
+    }
+
+    .reminder-time {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .reminder-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .reminder-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .reminder-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .reminder-btn-primary {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    .reminder-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .reminder-btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--card-border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .reminder-empty {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
     /* =========================================================
        📊 週報 / 月報消費對比分析 Modal 樣式
        ========================================================= */
@@ -3442,6 +3580,13 @@
         </svg>
         <span class="badge-dot" id="audit-badge" style="display:none;"></span>
       </button>
+      <button class="icon-btn" id="btn-reminders" onclick="openReminderModal()" title="提醒通知">
+        <svg viewBox="0 0 24 24">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        <span class="reminder-badge-dot" id="reminder-badge" style="display:none;"></span>
+      </button>
       <button class="icon-btn" onclick="openSettingsModal()" title="頁面設定">
         <svg viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="3"></circle>
@@ -3871,6 +4016,26 @@
     </div>
   </div>
 
+  <!-- 提醒通知 Modal -->
+  <div class="edit-modal-overlay" id="reminder-modal" onclick="closeReminderModal(event)">
+    <div class="edit-modal" onclick="event.stopPropagation()">
+      <h3 style="margin-bottom:12px; font-size:1.08rem; display:flex; align-items:center; justify-content:space-between; gap:8px;" id="reminder-modal-heading">
+        <span style="display:inline-flex; align-items:center; gap:7px;">
+          <svg viewBox="0 0 24 24" style="width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round;">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span>提醒通知</span>
+        </span>
+        <span id="reminder-count-label" style="font-size:0.78rem; font-weight:700; color:var(--text-muted);"></span>
+      </h3>
+      <div class="reminder-list" id="reminder-list-body"></div>
+      <div class="form-btn-group">
+        <button type="button" class="btn-cancel" onclick="closeReminderModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 頁面設定 Modal -->
   <div class="edit-modal-overlay" id="settings-modal" onclick="closeSettingsModal(event)">
     <div class="edit-modal" onclick="event.stopPropagation()">
@@ -3961,7 +4126,7 @@
       <div style="margin-top:14px; padding:10px 14px; background:var(--card-soft); border:1px solid var(--card-border); border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
         <div>
           <span style="font-size:0.75rem; color:var(--text-muted);">系統版本：</span>
-          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.3.3</span>
+          <span id="settings-pwa-version-label" style="font-size:0.8rem; font-weight:800; color:var(--accent);">1.3.4</span>
         </div>
         <button type="button" onclick="forceUpdatePwa();" style="border:none; background:transparent; color:var(--ding); font-size:0.75rem; font-weight:700; cursor:pointer; text-decoration:underline;">
           🔄 強制檢查更新
@@ -4357,7 +4522,7 @@
       }
 
       // 版本編號規範：自 1.0 起算；小更新為 1.1 / 1.2，極小修正為 1.0.1 / 1.0.2
-      const PWA_VERSION = "1.3.3";
+      const PWA_VERSION = "1.3.4";
       const verLabelEl = document.getElementById("settings-pwa-version-label");
       if (verLabelEl) verLabelEl.textContent = PWA_VERSION;
       const oldVer = localStorage.getItem("money_pwa_version");
@@ -4714,6 +4879,15 @@
       const repOverlay = document.getElementById("report-modal-overlay");
       if (repOverlay && repOverlay.classList.contains("open")) {
         renderReportModal();
+      }
+
+      // 7. 更新頂部小鈴鐺提醒紅點與內容
+      if (typeof updateReminderBadge === "function") {
+        updateReminderBadge();
+      }
+      const remOverlay = document.getElementById("reminder-modal");
+      if (remOverlay && remOverlay.classList.contains("open") && typeof renderReminderModalContent === "function") {
+        renderReminderModalContent();
       }
     }
 
@@ -5681,6 +5855,7 @@
           document.getElementById("quick-add-modal").classList.contains("open") ||
           document.getElementById("split-debt-modal").classList.contains("open") ||
           document.getElementById("settings-modal").classList.contains("open") ||
+          document.getElementById("reminder-modal").classList.contains("open") ||
           document.getElementById("audit-modal").classList.contains("open")
         );
       }
@@ -8150,6 +8325,228 @@
       document.body.classList.remove("modal-open");
     }
 
+    // =========================================================
+    // 小鈴鐺提醒中心（捷運 $1 隔天自動提醒 + Richart Life 快捷連結）
+    // =========================================================
+    const RICHART_LIFE_POINT_SHORTCUT = "cardaily://?stateName=P001001_001";
+    const REMINDER_READ_KEY = "accounting_reminder_read_ids_v1";
+    const REMINDER_DISMISSED_KEY = "accounting_reminder_dismissed_ids_v1";
+    const REMINDER_TEST_DISMISSED_KEY = "accounting_reminder_test_v134_dismissed";
+    let currentRenderedReminders = [];
+
+    function loadReminderIdList(storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveReminderIdList(storageKey, list) {
+      try {
+        const deduped = Array.from(new Set(list)).slice(-200);
+        localStorage.setItem(storageKey, JSON.stringify(deduped));
+      } catch (e) {}
+    }
+
+    function getYesterdayDateStr(nowDate) {
+      const base = nowDate ? new Date(nowDate.getTime()) : new Date();
+      base.setDate(base.getDate() - 1);
+      const y = base.getFullYear();
+      const m = String(base.getMonth() + 1).padStart(2, "0");
+      const d = String(base.getDate()).padStart(2, "0");
+      return `${y}/${m}/${d}`;
+    }
+
+    function getActiveRemindersForUser(user, nowDate) {
+      const targetUser = user || currentUser;
+      const refNow = nowDate || new Date();
+      const todayStr = `${refNow.getFullYear()}/${String(refNow.getMonth() + 1).padStart(2, "0")}/${String(refNow.getDate()).padStart(2, "0")}`;
+      const dismissedIds = loadReminderIdList(REMINDER_DISMISSED_KEY);
+      const reminders = [];
+
+      // 1. 檢查實測用測試提醒（尚未移除前自動顯示，方便使用者立即實測紅點與捷徑）
+      let isTestDismissed = false;
+      try {
+        isTestDismissed = localStorage.getItem(REMINDER_TEST_DISMISSED_KEY) === "1";
+      } catch (e) {}
+
+      if (!isTestDismissed) {
+        const yestStr = getYesterdayDateStr(refNow);
+        reminders.push({
+          id: "test_mrt1_v134",
+          isTest: true,
+          tagText: "實測提醒",
+          title: "捷運車資尚未更新（目前仍為 $1）",
+          recordedAt: `${yestStr} 08:30`,
+          amount: 1,
+          note: "捷運",
+          description: "這是提供您實測用的隔天提醒範例。點擊下方按鈕可直接開啟 Richart Life 台新點數明細確認實際扣款金額。",
+          shortcutUrl: RICHART_LIFE_POINT_SHORTCUT,
+          shortcutLabel: "開啟 Richart Life",
+          recordObj: null
+        });
+      }
+
+      // 2. 掃描實際記帳資料：若紀錄為捷運且金額仍為 1 元，於隔天（日期早於今天）自動提醒
+      const records = Array.isArray(allRecords) ? allRecords : [];
+      const mrtReminders = [];
+      records.forEach(function(rec) {
+        if (!rec || rec.user !== targetUser) return;
+        const amt = Number(rec.Amount);
+        if (!isFinite(amt) || Math.abs(amt - 1) > 0.001) return;
+        const noteStr = String(rec.note || "");
+        if (!/捷運|Taipei\s*Rapid\s*Transi/i.test(noteStr)) return;
+        const recAt = String(rec["Recorded At"] || "").trim();
+        const recDateStr = recAt.slice(0, 10);
+        if (!/^\d{4}\/\d{2}\/\d{2}$/.test(recDateStr)) return;
+        if (recDateStr >= todayStr) return; // 當天不提醒，隔天起才提醒
+
+        const remId = `mrt1_${targetUser}_${recAt}`;
+        if (dismissedIds.indexOf(remId) !== -1) return;
+
+        mrtReminders.push({
+          id: remId,
+          isTest: false,
+          tagText: "捷運 $1 未更新",
+          title: `捷運紀錄目前仍為 $1`,
+          recordedAt: recAt,
+          amount: amt,
+          note: noteStr || "捷運",
+          description: "捷運刷卡初扣 $1 尚未更新為實際車資，請開啟 Richart Life 確認金額並修改這筆記帳。",
+          shortcutUrl: RICHART_LIFE_POINT_SHORTCUT,
+          shortcutLabel: "開啟 Richart Life",
+          recordObj: rec
+        });
+      });
+
+      mrtReminders.sort(function(a, b) {
+        return String(b.recordedAt).localeCompare(String(a.recordedAt));
+      });
+
+      return reminders.concat(mrtReminders);
+    }
+
+    function updateReminderBadge(nowDate) {
+      const badgeEl = document.getElementById("reminder-badge");
+      if (!badgeEl) return;
+      const reminders = getActiveRemindersForUser(currentUser, nowDate);
+      const readIds = loadReminderIdList(REMINDER_READ_KEY);
+      const hasUnread = reminders.some(function(item) {
+        return readIds.indexOf(item.id) === -1;
+      });
+      badgeEl.style.display = hasUnread ? "block" : "none";
+    }
+
+    function markRemindersAsRead(reminders) {
+      if (!Array.isArray(reminders) || reminders.length === 0) return;
+      const readIds = loadReminderIdList(REMINDER_READ_KEY);
+      reminders.forEach(function(item) {
+        if (readIds.indexOf(item.id) === -1) readIds.push(item.id);
+      });
+      saveReminderIdList(REMINDER_READ_KEY, readIds);
+    }
+
+    function openReminderModal() {
+      const reminders = getActiveRemindersForUser(currentUser);
+      markRemindersAsRead(reminders);
+      updateReminderBadge();
+      renderReminderModalContent();
+      const overlay = document.getElementById("reminder-modal");
+      if (overlay) overlay.classList.add("open");
+      document.body.classList.add("modal-open");
+    }
+
+    function closeReminderModal(e) {
+      if (e && e.target && e.target.id !== "reminder-modal") return;
+      const overlay = document.getElementById("reminder-modal");
+      if (overlay) overlay.classList.remove("open");
+      document.body.classList.remove("modal-open");
+    }
+
+    function renderReminderModalContent() {
+      const listEl = document.getElementById("reminder-list-body");
+      const countEl = document.getElementById("reminder-count-label");
+      if (!listEl) return;
+
+      const reminders = getActiveRemindersForUser(currentUser);
+      currentRenderedReminders = reminders;
+
+      if (countEl) {
+        countEl.innerText = reminders.length > 0 ? `${reminders.length} 則提醒` : "";
+      }
+
+      if (reminders.length === 0) {
+        listEl.innerHTML = `
+          <div class="reminder-empty">
+            <div>目前沒有待處理的提醒</div>
+            <button type="button" class="reminder-btn-secondary" onclick="triggerTestReminder()">產生測試提醒</button>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = reminders.map(function(item, idx) {
+        const tagClass = item.isTest ? "reminder-tag is-test" : "reminder-tag";
+        const editBtnHtml = item.recordObj
+          ? `<button type="button" class="reminder-btn-secondary" onclick="editReminderRecord(${idx})">修改金額</button>`
+          : "";
+        const dismissLabel = item.isTest ? "移除測試" : "略過";
+        return `
+          <div class="reminder-card" data-reminder-id="${escapeHtml(item.id)}">
+            <div class="reminder-card-top">
+              <span class="${tagClass}">${escapeHtml(item.tagText)}</span>
+              <span class="reminder-time">${escapeHtml(item.recordedAt)}</span>
+            </div>
+            <div class="reminder-title">${escapeHtml(item.title)}</div>
+            <div class="reminder-desc">${escapeHtml(item.description)}</div>
+            <div class="reminder-actions">
+              <a class="reminder-btn-primary" href="${escapeHtml(item.shortcutUrl)}">${escapeHtml(item.shortcutLabel)}</a>
+              ${editBtnHtml}
+              <button type="button" class="reminder-btn-ghost" onclick="dismissReminderItem(${idx})">${dismissLabel}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function editReminderRecord(idx) {
+      const item = currentRenderedReminders[idx];
+      if (!item || !item.recordObj) return;
+      closeReminderModal();
+      openEditModalWithRecordObj(item.recordObj);
+    }
+
+    function dismissReminderItem(idx) {
+      const item = currentRenderedReminders[idx];
+      if (!item) return;
+      if (item.isTest) {
+        try {
+          localStorage.setItem(REMINDER_TEST_DISMISSED_KEY, "1");
+        } catch (e) {}
+      } else {
+        const dismissedIds = loadReminderIdList(REMINDER_DISMISSED_KEY);
+        if (dismissedIds.indexOf(item.id) === -1) dismissedIds.push(item.id);
+        saveReminderIdList(REMINDER_DISMISSED_KEY, dismissedIds);
+      }
+      updateReminderBadge();
+      renderReminderModalContent();
+    }
+
+    function triggerTestReminder() {
+      try {
+        localStorage.removeItem(REMINDER_TEST_DISMISSED_KEY);
+        const readIds = loadReminderIdList(REMINDER_READ_KEY).filter(function(id) {
+          return id !== "test_mrt1_v134";
+        });
+        saveReminderIdList(REMINDER_READ_KEY, readIds);
+      } catch (e) {}
+      closeReminderModal();
+      updateReminderBadge();
+    }
+
     function selectTheme(themeKey) {
       if (VALID_THEMES.indexOf(themeKey) === -1) return;
       const user = currentUser;
@@ -8791,6 +9188,7 @@
           ignoreFlagFn: function() { return typeof isReportCurveDragging !== "undefined" && !!isReportCurveDragging; }
         },
         { overlayId: "settings-modal", cardSelector: ".edit-modal", closeFn: function() { closeSettingsModal(); } },
+        { overlayId: "reminder-modal", cardSelector: ".edit-modal", closeFn: function() { closeReminderModal(); } },
         { overlayId: "edit-modal", cardSelector: ".edit-modal", closeFn: function() { closeEditModal(); } },
         { overlayId: "split-debt-modal", cardSelector: ".edit-modal", closeFn: function() { closeDebtSplitModal(); } },
         { overlayId: "audit-modal", cardSelector: ".audit-modal-card", closeFn: function() { closeAuditModal(); } },
